@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{PROJECT_NAME}}｜接线操作卡</title>
+  <style>
+    :root {
+      --ink: #17324d;
+      --paper: #fffdf5;
+      --blue: #1769e0;
+      --blue-soft: #eaf3ff;
+      --yellow: #ffc83d;
+      --yellow-soft: #fff5c7;
+      --green: #14875d;
+      --green-soft: #e5f8ef;
+      --red: #c93434;
+      --red-soft: #fff0ee;
+      --line: #c9d8e8;
+      --shadow: 0 12px 30px rgba(23, 50, 77, .12);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      overflow-x: hidden;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 3%, rgba(255, 200, 61, .30), transparent 22rem),
+        radial-gradient(circle at 92% 10%, rgba(23, 105, 224, .18), transparent 28rem),
+        var(--paper);
+      font-family: "Microsoft YaHei UI", "Noto Sans SC", "Source Han Sans SC", sans-serif;
+      line-height: 1.65;
+    }
+
+    button, input { font: inherit; }
+    button:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 4px solid var(--yellow);
+      outline-offset: 3px;
+    }
+
+    .wrap { width: min(1080px, calc(100% - 28px)); margin: 0 auto; }
+    .hero { padding: 42px 0 26px; }
+    .eyebrow {
+      display: inline-block;
+      padding: 6px 12px;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      background: var(--yellow);
+      font-weight: 800;
+      transform: rotate(-1deg);
+    }
+    h1 { margin: 14px 0 8px; overflow-wrap: anywhere; font-size: clamp(2rem, 7vw, 4.8rem); line-height: 1.04; letter-spacing: -.04em; }
+    .lead { max-width: 760px; margin: 0; font-size: clamp(1.05rem, 2.2vw, 1.35rem); }
+
+    .danger, .teacher-check {
+      margin: 22px 0;
+      padding: 18px 20px;
+      border: 3px solid var(--red);
+      border-radius: 18px;
+      background: var(--red-soft);
+      box-shadow: 6px 6px 0 var(--red);
+    }
+    .danger strong, .teacher-check strong { display: block; font-size: 1.25rem; }
+    .teacher-check { border-color: #a36a00; background: var(--yellow-soft); box-shadow-color: #a36a00; }
+
+    .toolbar {
+      position: sticky;
+      top: 8px;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) auto auto auto;
+      gap: 10px;
+      align-items: center;
+      margin: 20px 0 30px;
+      padding: 12px;
+      border: 2px solid var(--ink);
+      border-radius: 18px;
+      background: rgba(255, 253, 245, .94);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+    .progress-shell { height: 16px; overflow: hidden; border: 2px solid var(--ink); border-radius: 999px; background: white; }
+    .progress-bar { width: 0; height: 100%; background: var(--green); transition: width .25s ease; }
+    .progress-text { font-weight: 800; white-space: nowrap; }
+    .tool-button {
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      padding: 8px 12px;
+      background: white;
+      color: var(--ink);
+      cursor: pointer;
+      font-weight: 800;
+    }
+    .tool-button:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--ink); }
+
+    section { margin: 34px 0 54px; }
+    h2 { display: flex; align-items: center; gap: 10px; font-size: clamp(1.5rem, 3vw, 2.2rem); line-height: 1.2; }
+    h2 .number { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; color: white; background: var(--blue); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr)); gap: 16px; }
+    .card, .wire-step, details {
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      background: white;
+      box-shadow: var(--shadow);
+    }
+    .card { padding: 18px; }
+    .card h3 { margin: 0 0 6px; }
+
+    .steps { display: grid; gap: 16px; }
+    .wire-step {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 16px;
+      padding: 18px;
+      border-left: 10px solid var(--blue);
+    }
+    .wire-step:has(input:checked) { border-color: var(--green); background: var(--green-soft); }
+    .wire-step input { width: 30px; height: 30px; accent-color: var(--green); cursor: pointer; }
+    .wire-step h3 { margin: 0 0 8px; font-size: 1.25rem; }
+    .route { display: inline-block; margin: 4px 0 8px; padding: 8px 12px; border-radius: 10px; background: var(--blue-soft); font-weight: 800; }
+    .hint { margin: 8px 0 0; padding-left: 12px; border-left: 4px solid var(--yellow); }
+
+    .mindplus-step { counter-increment: mindplus; }
+    .mindplus-step::before { content: counter(mindplus); display: inline-grid; place-items: center; width: 34px; height: 34px; margin-right: 8px; border-radius: 50%; background: var(--blue); color: white; font-weight: 900; }
+    .mindplus-list { counter-reset: mindplus; display: grid; gap: 12px; }
+
+    details { margin: 12px 0; padding: 14px 18px; }
+    summary { cursor: pointer; font-weight: 900; font-size: 1.1rem; }
+    .success { border-color: var(--green); background: var(--green-soft); }
+    footer { margin-top: 60px; padding: 24px 0 44px; border-top: 2px dashed var(--line); text-align: center; }
+
+    @media (max-width: 720px) {
+      .wrap { width: calc(100% - 20px); }
+      .toolbar, .grid { grid-template-columns: 1fr; }
+      .progress-shell { grid-column: auto; }
+      .tool-button { width: 100%; }
+      .wire-step { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: white; }
+      .toolbar, .tool-button { display: none !important; }
+      .card, .wire-step, details { break-inside: avoid; box-shadow: none; }
+      .wrap { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero wrap">
+    <span class="eyebrow">星核板 · 接线任务卡</span>
+    <h1>{{PROJECT_NAME}}</h1>
+    <p class="lead">{{EFFECT_SUMMARY}}</p>
+    <div class="danger" role="alert">
+      <strong>第一件事：先拔掉 USB 线和外部电源。</strong>
+      接线时不要带电。全部接好后，先请老师检查，再通电。
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="toolbar" aria-label="接线进度工具">
+      <div class="progress-shell" aria-hidden="true"><div class="progress-bar" id="progressBar"></div></div>
+      <span class="progress-text" id="progressText" aria-live="polite">已完成 0 / 0</span>
+      <button class="tool-button" type="button" onclick="window.print()">打印本页</button>
+      <button class="tool-button" type="button" id="resetButton">重新开始</button>
+    </div>
+
+    <section aria-labelledby="materialsTitle">
+      <h2 id="materialsTitle"><span class="number">1</span>先找齐这些东西</h2>
+      <div class="grid">
+        {{MATERIAL_CARDS}}
+      </div>
+    </section>
+
+    <section aria-labelledby="wiringTitle">
+      <h2 id="wiringTitle"><span class="number">2</span>一根一根接线</h2>
+      <p>建议线色只是为了方便辨认。真正要看的是接口旁边印着的字母，不要只凭颜色判断。</p>
+      <div class="steps" id="wireSteps">
+        {{WIRE_STEPS}}
+      </div>
+      <div class="teacher-check">
+        <strong>先停一下，请老师检查。</strong>
+        检查电源正负、GND（负极）和信号线都没有接反后，再继续下一步。
+      </div>
+    </section>
+
+    <section aria-labelledby="mindplusTitle">
+      <h2 id="mindplusTitle"><span class="number">3</span>在 Mind+ 里运行</h2>
+      <div class="mindplus-list">
+        {{MINDPLUS_STEPS}}
+      </div>
+    </section>
+
+    <section aria-labelledby="successTitle">
+      <h2 id="successTitle"><span class="number">4</span>成功时会看到</h2>
+      <div class="card success">{{SUCCESS_SIGNS}}</div>
+    </section>
+
+    <section aria-labelledby="helpTitle">
+      <h2 id="helpTitle"><span class="number">5</span>没有成功？按顺序检查</h2>
+      {{TROUBLESHOOTING}}
+    </section>
+  </main>
+
+  <footer class="wrap">默认按星核板设计；Mind+ 中选择“掌控板”。遇到不确定的线，先停下并请老师确认。</footer>
+
+  <script>
+    (() => {
+      const boxes = [...document.querySelectorAll('#wireSteps input[type="checkbox"]')];
+      const progressBar = document.getElementById('progressBar');
+      const progressText = document.getElementById('progressText');
+      const storageKey = `starcore-wiring:${document.title}`;
+
+      function update() {
+        const done = boxes.filter(box => box.checked).length;
+        const total = boxes.length;
+        const percent = total ? Math.round(done / total * 100) : 0;
+        progressBar.style.width = `${percent}%`;
+        progressText.textContent = `已完成 ${done} / ${total}`;
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(boxes.map(box => box.checked)));
+        } catch (_) {
+          // 某些学校浏览器会关闭本地存储；页面仍可正常勾选。
+        }
+      }
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        boxes.forEach((box, index) => { box.checked = Boolean(saved[index]); });
+      } catch (_) {
+        localStorage.removeItem(storageKey);
+      }
+
+      boxes.forEach(box => box.addEventListener('change', update));
+      document.getElementById('resetButton').addEventListener('click', () => {
+        if (!confirm('要清空所有勾选，重新开始吗？')) return;
+        boxes.forEach(box => { box.checked = false; });
+        update();
+      });
+      update();
+    })();
+  </script>
+</body>
+</html>
