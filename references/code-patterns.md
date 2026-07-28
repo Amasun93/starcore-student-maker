@@ -1,0 +1,216 @@
+# Mind+ Arduino 已验证代码模式
+
+以下模式以“物理主控为星核板、Mind+ 中选择掌控板”为前提。完整项目应合并成一个 `.ino`，不要让学生拼接零散片段。
+
+## 统一规则
+
+- 头文件从 Mind+ 当前安装库中选择：`MPython.h`、`DFRobot_SSD1306_I2C.h`、`DFRobot_DHT.h`、`DFRobot_NeoPixel.h`、`DFRobot_Servo.h`。
+- 代码中使用 `P8`、`P13` 等掌控板别名，接线说明同时写出星核板丝印。
+- DHT11 每 2200 ms 读取一次；超声波每 80～120 ms 测距一次。
+- 多模块项目用 `millis()` 分节拍。只有超声波触发脉冲允许微秒级等待。
+- 传感器无效时，灯带转为黄色或熄灭，舵机保持安全角度，不继续危险动作。
+
+## OLED 1.3 寸（IDMD-0021）
+
+```cpp
+#include <MPython.h>
+#include <DFRobot_SSD1306_I2C.h>
+
+DFRobot_SSD1306_I2C oled;
+
+void setup() {
+  oled.begin(0x3C);  // 星核板默认 I2C：SDA=P20，SCL=P19
+  oled.setCursorLine(1);
+  oled.printLine("StarCore ready");
+}
+
+void loop() {}
+```
+
+若黑屏，先扫描 0x3C/0x3D，不要凭猜测更换库。
+
+## DHT11（IDMS-0008）
+
+```cpp
+#include <MPython.h>
+#include <DFRobot_DHT.h>
+
+const int DHT_PIN = P14;
+DFRobot_DHT dht;
+bool readHumidityNext = true;
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin(DHT_PIN, DHT11);
+}
+
+void loop() {
+  // 当前 Mind+ DHT 库每个 getter 都会触发一次总线读取，不能连续调用两个。
+  if (readHumidityNext) Serial.printf("H=%.1f%%\n", dht.getHumidity());
+  else Serial.printf("T=%.1fC\n", dht.getTemperature());
+  readHumidityNext = !readHumidityNext;
+  delay(2200);
+}
+```
+
+在多模块项目中同样每 2200 ms 只调用一个 getter，温度和湿度交替更新；不要在同一节拍连续调用 `getHumidity()` 与 `getTemperature()`。
+
+## 超声波（IDMS-0009）
+
+```cpp
+#include <MPython.h>
+
+const int TRIG_PIN = P13;
+const int ECHO_PIN = P2;
+
+float readDistanceCm() {
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+  unsigned long us = pulseIn(ECHO_PIN, HIGH, 30000);
+  return us == 0 ? -1.0f : us * 0.0343f / 2.0f;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  digitalWrite(TRIG_PIN, LOW);
+}
+
+void loop() {
+  Serial.printf("distance=%.1f cm\n", readDistanceCm());
+  delay(100);
+}
+```
+
+模块若以 5V 供电，ECHO 必须先确认不超过 3.3V；必要时加分压或电平转换。
+
+## 三线 WS2812 灯带
+
+```cpp
+#include <MPython.h>
+#include <DFRobot_NeoPixel.h>
+
+const int LED_PIN = P8;
+const int LED_COUNT = 8;
+DFRobot_NeoPixel strip;
+
+void setStrip(uint8_t r, uint8_t g, uint8_t b) {
+  for (int i = 0; i < LED_COUNT; ++i) strip.setPixelColor(i, r, g, b);
+  strip.show();
+}
+
+void setup() {
+  strip.begin(LED_PIN, LED_COUNT, 40, NEO_GRB + NEO_KHZ800);
+  strip.clear();
+  strip.show();
+}
+
+void loop() {
+  setStrip(0, 40, 0);
+}
+```
+
+`LED_COUNT` 必须改成实际灯珠数。灯带使用独立 5V、电源共地，可靠方案在 DIN 前加入 3.3V→5V 逻辑电平转换。
+
+课堂推荐用 74AHCT125：VCC 接外部 5V、GND 接共地、`/OE` 接 GND、A 接 P8、Y 经 330Ω 电阻接灯带 DIN；芯片旁加 0.1µF 去耦，灯带电源入口加 500～1000µF 电容。按最坏约 60mA/灯珠估算电源并留至少 30% 余量。USB 给星核板供电时，不要把外部 5V 随意并入星核板 5V 轨。
+
+## 自研共阳 RGB 灯（IDMD-0001）
+
+共阳模块低电平点亮，和三线 WS2812 不是同一种接法。
+
+```cpp
+#include <MPython.h>
+
+const int RGB_PINS[3] = {P13, P14, P15};
+const int RGB_CHANNELS[3] = {0, 1, 2};
+
+void setRgb(uint8_t red, uint8_t green, uint8_t blue) {
+  uint8_t values[3] = {red, green, blue};
+  for (int i = 0; i < 3; ++i) ledcWrite(RGB_CHANNELS[i], 255 - values[i]);
+}
+
+void setup() {
+  for (int i = 0; i < 3; ++i) {
+    ledcSetup(RGB_CHANNELS[i], 5000, 8);
+    ledcAttachPin(RGB_PINS[i], RGB_CHANNELS[i]);
+  }
+  setRgb(0, 0, 0);
+}
+
+void loop() { setRgb(0, 80, 0); }
+```
+
+## 普通三线 PWM 舵机
+
+```cpp
+#include <MPython.h>
+#include <DFRobot_Servo.h>
+
+const int SERVO_PIN = P9;
+Servo doorServo;
+
+void setup() {
+  doorServo.attach(SERVO_PIN);
+  doorServo.angle(90);
+}
+
+void loop() {}
+```
+
+舵机使用独立 5V 并与星核板共地。项目参数应提供 `SAFE_ANGLE`、`OPEN_ANGLE`、`CLOSED_ANGLE`，首次只在小范围测试。
+
+## IDMM-0007 串口舵机驱动
+
+资料未给出所有舵机通用的固定协议。未确认品牌、型号、波特率和帧格式时，只允许使用下面的只读诊断，不发送运动字节。
+
+```cpp
+#include <MPython.h>
+
+HardwareSerial ServoBus(1);
+const int SERVO_BUS_RX = P26;  // 接模块 TXD
+const int SERVO_BUS_TX = P23;  // 接模块 RXD
+
+void setup() {
+  Serial.begin(115200);
+  ServoBus.begin(9600, SERIAL_8N1, SERVO_BUS_RX, SERVO_BUS_TX);
+  Serial.println("UART monitor only; no motion command sent");
+}
+
+void loop() {
+  while (ServoBus.available()) Serial.printf("%02X ", ServoBus.read());
+}
+```
+
+只有老师提供对应舵机协议后，才能添加命令帧，并先做校验和、ID、角度范围和急停检查。
+
+## 多模块节拍骨架
+
+```cpp
+unsigned long lastDistanceMs = 0;
+unsigned long lastDhtMs = 0;
+unsigned long lastDisplayMs = 0;
+
+void loop() {
+  unsigned long now = millis();
+  if (now - lastDistanceMs >= 100) {
+    lastDistanceMs = now;
+    // 读取超声波并更新状态
+  }
+  if (now - lastDhtMs >= 2200) {
+    lastDhtMs = now;
+    // 读取 DHT11
+  }
+  if (now - lastDisplayMs >= 500) {
+    lastDisplayMs = now;
+    // 刷新 OLED
+  }
+}
+```
+
+不要在每轮 `loop()` 反复写相同舵机角度或重刷相同灯带颜色；先比较状态是否变化。
+
+接近检测控制运动部件时必须加入迟滞和连续样本确认，例如 20 cm 触发、25 cm 解除，各连续 3 次后切换。不要生成“手靠近就自动夹紧/关门”的逻辑；改为停止、打开、报警或抬起轻质指示物。需要自动关门时必须由老师确认反夹、限位、缓慢运动和急停方案。

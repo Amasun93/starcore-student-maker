@@ -1,0 +1,4 @@
+interface:
+  display_name: "星核板学生随堂调试"
+  short_description: "准备四款课堂软件，生成星核板代码、接线和参数化外壳"
+  default_prompt: "使用 $starcore-student-maker 检查并准备 Mind+、LaserMaker、OpenSCAD 和 Bambu Studio，再把我的创意变成星核板代码、接线步骤和参数化外壳。"
