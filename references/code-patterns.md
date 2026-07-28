@@ -6,7 +6,7 @@
 
 - 掌控板目标默认先包含 `MPython.h`。它已经带入 `display`、`DFRobot_NeoPixel`、SSD1306、Wire 和掌控板字体相关依赖。
 - 使用 OLED 或 WS2812 时不要再写 `#include <DFRobot_SSD1306_I2C.h>`、`#include <DFRobot_NeoPixel.h>`；需要 DHT11、舵机等未由 `MPython.h` 带入的库时，才单独包含对应头文件。
-- 禁止在 Mind+ 2.0.6 掌控板上传模式中生成 U8g2。当前构建链会出现 `u8g2_DrawGlyph` 等 `undefined reference` 链接错误。
+- 禁止在课堂默认 Mind+ V1.8.1 RC3.0 的掌控板上传模式中生成 U8g2。当前构建链会出现 `u8g2_DrawGlyph` 等 `undefined reference` 链接错误。
 - 只使用本机 Mind+ 头文件中存在的 API。DFRobot NeoPixel 支持 `setPixelColor()`、`setRangeColor()`、`Color()` 和 `rgbToColor()`；不支持 Adafruit 风格的 `ColorHSV()`。
 - 代码中使用 `P8`、`P13` 等掌控板别名，接线说明同时写出星核板丝印。
 - DHT11 每 2200 ms 读取一次；超声波每 80～120 ms 测距一次。
@@ -17,8 +17,8 @@
 
 - DFRobot 掌控板官方页 `https://wiki.dfrobot.com.cn/_SKU_DFR0608_掌控板` 确认：主控为 ESP32、工作电压 3.3V、OLED 为 1.3 英寸 128×64 且支持中英文；P19 是 I²C SCL，P20 是 I²C SDA，并与板上 OLED/传感器共享总线。
 - DFRobot 通用 Gravity OLED 页面 `https://wiki.dfrobot.com.cn/_SKU_DFR0486_Gravity_I2C_OLED-2864显示屏` 会建议 ESP32 使用 U8g2，但该页针对另一款 0.96 英寸通用 OLED 和常规 Arduino IDE 路线，不是本课堂的 IDMD-0021 + Mind+ 掌控板打包链路。
-- 本机 Mind+ 2.0.6 的库源码、生成代码和真实编译结果优先作为课堂执行基线。若通用 Wiki 与本机打包版本不一致，不把通用 U8g2 示例直接复制到学生代码；记录差异并按本文件的 `MPython.h` 模板生成。
-- 资料优先级：星核板/自研模块原理图与实物接线 → 本机 Mind+ 2.0.6 库和编译结果 → 对应型号官方 Wiki → 其他型号或其他平台的通用示例。
+- 本机课堂默认 Mind+ V1.8.1 RC3.0 的库源码、生成代码和真实编译结果优先作为课堂执行基线。若通用 Wiki 与本机打包版本不一致，不把通用 U8g2 示例直接复制到学生代码；记录差异并按本文件的 `MPython.h` 模板生成。
+- 资料优先级：星核板/自研模块原理图与实物接线 → 本机 Mind+ V1.8.1 RC3.0 库和手动编译结果 → 对应型号官方 Wiki → 其他型号或其他平台的通用示例。
 
 ## OLED 1.3 寸（IDMD-0021）
 

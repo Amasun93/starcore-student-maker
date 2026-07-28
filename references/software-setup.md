@@ -6,7 +6,7 @@
 
 | 软件 | 课堂基线 | 官方入口 | Windows安装包/发布源 | 可信签名发布者 |
 |---|---|---|---|---|
-| DFRobot Mind+ | V2.0.6，Win10/11 64位 | https://mindplus.cc/download.html | https://resource.mindplus.top/mindplus/releases/MindPlus_Setup_2.0.6-md5.58d7.exe | `Zhiwei Robotics Corp.` |
+| DFRobot Mind+ | V1.8.1 RC3.0，Win10/11 64位 | https://mindplus.cc/download.html | 由老师从官方下载页取得并放入 NAS/局域网课堂目录 | `Zhiwei Robotics Corp.` |
 | 雷宇 LaserMaker | 64位稳定版；官方清单标注 v2.1.7.2，包名为 V2.1.7 | https://www.lasermaker.com.cn/ | https://cdn.lasermaker.com.cn/software/education64/stable/install/LaserMaker_V2.1.7_64_Setup.zip | `东莞市雷宇激光设备有限公司` |
 | OpenSCAD | 2021.01，Windows 64位稳定版 | https://openscad.org/downloads.html | https://github.com/openscad/openscad/releases/tag/openscad-2021.01 | 官方 EXE 无数字签名，只接受下方固定 SHA-256 |
 | Bambu Studio | v2.7.1.62 | https://bambulab.com/zh-cn/download/studio | https://github.com/bambulab/BambuStudio/releases/tag/v02.07.01.62 | `Shanghai Lunkuo Technology Co., Ltd` |
@@ -88,7 +88,7 @@ powershell -NoProfile -File scripts/classroom_software.ps1 `
 
 重新执行 `-Action check`，然后逐项测试：
 
-- Mind+：版本为2.0.6或老师批准版本；能进入上传模式并添加“掌控板”。此时不连接串口、不上传。
+- Mind+：推荐版本显示为 V1.8.1 RC3.0，或使用老师明确批准的版本；能进入上传模式并添加“掌控板”。此时不连接串口、不上传。
 - LaserMaker：能新建空白画布、导入一个DXF，并能打开LCPX副本。不要覆盖老师的原始图库。
 - OpenSCAD：能打开 Skill 生成的 `enclosure.scad`，按 F5 预览、按 F6 渲染，并将指定部件导出为 STL；不要覆盖学生原始 SCAD。
 - Bambu Studio：能启动并选择X1C、0.4mm喷嘴、Generic PETG、0.20mm Standard；不登录也可完成本地模型检查，不发送打印任务。

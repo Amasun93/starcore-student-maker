@@ -15,7 +15,8 @@ $ProductInfo = @{
     "mindplus" = @{
         DisplayPattern = "Mind\+|MindPlus"
         SignerPattern = '(?:^|,\s*)CN="?Zhiwei Robotics Corp\."?(?=,|$)'
-        BaselineVersion = "2.0.6"
+        BaselineVersion = "1.8.1"
+        RecommendedVersion = "V1.8.1 RC3.0"
         ConfirmPhrase = "确认安装 Mind+"
         RunningProcessNames = @("Mind+", "MindPlus")
         KnownSha256 = @()
@@ -239,6 +240,7 @@ function Get-InstalledProducts {
         $registryVersions = @($matches | ForEach-Object { $_.DisplayVersion })
         $version = Select-HighestVersionText -Candidates (@($version) + $registryVersions)
         $baselineVersion = $ProductInfo[$name].BaselineVersion
+        $recommendedVersion = $ProductInfo[$name].RecommendedVersion
         $installedVersionValue = Convert-ToVersionValue -Text $version
         $baselineVersionValue = Convert-ToVersionValue -Text $baselineVersion
         $baselineMet = $null -ne $installedVersionValue -and
@@ -250,6 +252,7 @@ function Get-InstalledProducts {
             display_name = if ($matches.Count -gt 0) { $matches[0].DisplayName } else { $null }
             version = $version
             baseline_version = $baselineVersion
+            recommended_version = $recommendedVersion
             baseline_met = $baselineMet
             classroom_status = if ($matches.Count -eq 0 -and $null -eq $exe) { "not-installed" } `
                 elseif ($null -eq $installedVersionValue) { "unknown-version" } `
