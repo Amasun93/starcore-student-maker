@@ -1,6 +1,6 @@
 ---
 name: starcore-student-maker
-description: 面向小学、初中学生完成星核板随堂开发与环境调试，默认在 Mind+ 中选择“掌控板”。支持检测、验证并在学生确认后交互式安装 DFRobot Mind+、雷宇 LaserMaker、OpenSCAD 和 Bambu Studio；支持星核板、OLED、超声波、灯带、DHT11 和舵机项目，以通俗语言输出完整 Arduino 代码、逐线接线、可勾选的离线 HTML 操作页面、排错教程和 OpenSCAD 参数化外壳。学生提出安装软件、配置课堂环境、星核板编程、接线、传感器、盒体或切片时使用。不静默安装、不自动上传固件或发送打印任务。
+description: 面向小学、初中学生完成星核板随堂开发与环境调试，默认在 Mind+ 中选择“掌控板”。支持检测、验证并在学生确认后交互式安装 DFRobot Mind+、雷宇 LaserMaker、OpenSCAD 和 Bambu Studio；支持星核板、OLED、超声波、灯带、DHT11 和舵机项目，以通俗语言输出模块接线代码块、可整体复制到 Mind+ 的完整 Arduino 代码、排错教程和 OpenSCAD 参数化外壳。学生提出安装软件、配置课堂环境、星核板编程、接线、传感器、盒体或切片时使用。不静默安装、不自动上传固件或发送打印任务。
 ---
 
 # 星核板学生随堂调试
@@ -49,16 +49,15 @@ description: 面向小学、初中学生完成星核板随堂开发与环境调�
 
 1. 先读 [board-and-mindplus.md](references/board-and-mindplus.md)、[classroom-modules.md](references/classroom-modules.md) 和 [wiring-safety.md](references/wiring-safety.md)。
 2. 根据需求列输入、输出、状态、时序、供电和模块数量。
-3. 先做引脚占用表，再写代码；保留 I²C、只输入脚、板载功能和启动相关脚。
+3. 先做引脚占用表，再写代码；I²C 模块默认使用信号板上符合模块电压的空闲 I²C 接口，并保留板内 I²C 总线、只输入脚、板载功能和启动相关脚。
 4. 生成代码前读 [code-patterns.md](references/code-patterns.md)，优先组合已验证模式。
    OLED/WS2812 项目必须遵守其中的 Mind+ 单头文件规则：使用 `MPython.h` 暴露的全局 `display` 和 NeoPixel 类型，不生成 U8g2，不重复包含 SSD1306/NeoPixel 头文件。
 5. 按 [student-output.md](references/student-output.md) 在任务结果目录生成：
    - `<项目名>/main.ino`
    - `<项目名>/接线与操作.md`
-   - 只要包含实体接线，再生成 `<项目名>/接线操作.html`
    - 需要外壳时再生成 `<项目名>/enclosure.scad`
-6. 接线页面复制并填写 [student_wiring_guide.html](assets/student_wiring_guide.html)，必须替换全部占位符，保持离线、自包含且可直接双击打开。
-7. 同时在回复中给出简短摘要和文件位置，并把完整 Arduino 代码放进 `cpp` 代码块；不得只给下载链接。需要外壳时，同时把完整 OpenSCAD 放进 `scad` 代码块。若当前环境不能创建接线页面，再提供完整 `html` 代码块。
+6. 只要生成程序，回复中的编程部分必须依次给出两个代码块：第一个 `text` 代码块写模块怎么接，第二个 `cpp` 代码块写可整体复制到 Mind+ 的完整代码。不得把接线拆成多块，也不得只给文件链接。
+7. 需要外壳时，在上述两个代码块之后再给完整 `scad` 代码块；这不改变编程部分固定为两个代码块的规则。
 
 代码必须是完整 `.ino`，包含头文件、对象、引脚常量、`setup()` 和 `loop()`；不要只给片段或伪代码。
 
@@ -77,9 +76,9 @@ description: 面向小学、初中学生完成星核板随堂开发与环境调�
 
 - 明确写出“默认按星核板设计，Mind+ 中选择掌控板”。
 - 学生说明使用短句；专业词第一次出现时已解释。
-- 每根线都有模块端、星核板端、引脚别名和方向。
-- 有实体接线时已生成可勾选的离线 `接线操作.html`，并提示断电接线和请老师检查。
-- 回复中已直接给出完整 `cpp` 代码块；需要外壳时也已给出完整 `scad` 代码块。
+- 编程结果依次包含两个代码块：模块接线 `text` 块和完整程序 `cpp` 块。
+- 每根非插座式连接都有模块端、星核板端、引脚别名和方向；I²C 模块写清所用电压排与任意空闲接口。
+- 接线代码块已提示断电接线和请老师检查；需要外壳时也已给出完整 `scad` 代码块。
 - 5V 信号不直接进入 ESP32；舵机和较长灯带不用星核板 3.3V 供动力电。
 - UART 的 TX/RX 交叉，所有外部电源与星核板共地。
 - DHT11 间隔至少 2 秒，超声波间隔至少 70 ms。

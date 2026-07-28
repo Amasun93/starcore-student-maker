@@ -1,4 +1,4 @@
 interface:
   display_name: "星核板学生随堂调试"
-  short_description: "用学生易懂的语言生成代码、接线网页和参数化外壳"
-  default_prompt: "使用 $starcore-student-maker，用小学、初中学生能看懂的方式，把我的创意变成星核板代码、可勾选的接线操作页面和 OpenSCAD 参数化外壳；完整代码直接放在对话代码块里。"
+  short_description: "用学生易懂的语言生成接线代码、完整程序和参数化外壳"
+  default_prompt: "使用 $starcore-student-maker，用小学、初中学生能看懂的方式，把我的创意变成模块接线代码块、可整体复制到 Mind+ 的完整代码和 OpenSCAD 参数化外壳。"

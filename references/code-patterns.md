@@ -27,7 +27,7 @@
 
 void setup() {
   // 软件使用掌控板 display 逻辑；实物仍是星核板外接 OLED。
-  display.begin(0x3C);  // 星核板 I2C：SDA=P20，SCL=P19
+  display.begin(0x3C);  // OLED 整体插到信号板 6 个 I2C 接口中的任意空闲一个
   display.setCursor(0, 0);
   display.print("StarCore ready");
   display.setCursor(48, 24);
@@ -37,7 +37,7 @@ void setup() {
 void loop() {}
 ```
 
-外接屏是 SSD1306 兼容的 128×64 I²C 屏。软件中的全局 `display` 对象会走默认 I²C 总线 P20/P19，所以不需要把物理屏误认为掌控板上的屏幕，也不需要再创建一个 SSD1306 对象。若黑屏，先扫描 0x3C/0x3D，不要凭猜测更换库。
+外接屏是 SSD1306 兼容的 128×64 I²C 屏，且该模块已确认支持 3.3V/5V 供电。把四针线整体插入信号板 6 个 I²C 接口中的任意空闲一个；不要让学生逐根寻找 P19/P20。软件中的全局 `display` 对象会使用接口背后的默认板内总线 P20/P19，所以不需要再创建 SSD1306 对象。若黑屏，先检查插头是否对齐，再扫描 0x3C/0x3D；不要凭猜测更换库。
 
 ### 中文字库规则
 
