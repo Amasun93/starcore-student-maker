@@ -148,11 +148,32 @@ function Convert-ToVersionValue {
     param([string]$Text)
 
     if (-not $Text) { return $null }
-    $numbers = @([regex]::Matches($Text, '\d+') | ForEach-Object { [int]$_.Value })
+    $numbers = @([regex]::Matches($Text, '\d+') | ForEach-Object {
+        $parsed = 0
+        if ([int]::TryParse($_.Value, [ref]$parsed)) { $parsed }
+    })
     if ($numbers.Count -eq 0) { return $null }
     $parts = @($numbers | Select-Object -First 4)
     while ($parts.Count -lt 4) { $parts += 0 }
     try { return [version]($parts -join '.') } catch { return $null }
+}
+
+function Select-HighestVersionText {
+    param([object[]]$Candidates)
+
+    $ranked = @()
+    foreach ($candidate in @($Candidates)) {
+        if (-not $candidate) { continue }
+        $value = Convert-ToVersionValue -Text ([string]$candidate)
+        if ($null -ne $value) {
+            $ranked += [PSCustomObject]@{
+                text = [string]$candidate
+                value = $value
+            }
+        }
+    }
+    if ($ranked.Count -eq 0) { return $null }
+    return ($ranked | Sort-Object -Property value -Descending | Select-Object -First 1).text
 }
 
 function Get-SystemReadiness {
@@ -212,6 +233,11 @@ function Get-InstalledProducts {
             $version = $matches[0].DisplayVersion
             $company = $matches[0].Publisher
         }
+        # Some Windows installers leave an older executable file version or a
+        # second stale uninstall entry. Prefer the highest valid version found
+        # across the executable and all matching install records.
+        $registryVersions = @($matches | ForEach-Object { $_.DisplayVersion })
+        $version = Select-HighestVersionText -Candidates (@($version) + $registryVersions)
         $baselineVersion = $ProductInfo[$name].BaselineVersion
         $installedVersionValue = Convert-ToVersionValue -Text $version
         $baselineVersionValue = Convert-ToVersionValue -Text $baselineVersion

@@ -4,7 +4,10 @@
 
 ## 统一规则
 
-- 头文件从 Mind+ 当前安装库中选择：`MPython.h`、`DFRobot_SSD1306_I2C.h`、`DFRobot_DHT.h`、`DFRobot_NeoPixel.h`、`DFRobot_Servo.h`。
+- 掌控板目标默认先包含 `MPython.h`。它已经带入 `display`、`DFRobot_NeoPixel`、SSD1306、Wire 和掌控板字体相关依赖。
+- 使用 OLED 或 WS2812 时不要再写 `#include <DFRobot_SSD1306_I2C.h>`、`#include <DFRobot_NeoPixel.h>`；需要 DHT11、舵机等未由 `MPython.h` 带入的库时，才单独包含对应头文件。
+- 禁止在 Mind+ 2.0.6 掌控板上传模式中生成 U8g2。当前构建链会出现 `u8g2_DrawGlyph` 等 `undefined reference` 链接错误。
+- 只使用本机 Mind+ 头文件中存在的 API。DFRobot NeoPixel 支持 `setPixelColor()`、`setRangeColor()`、`Color()` 和 `rgbToColor()`；不支持 Adafruit 风格的 `ColorHSV()`。
 - 代码中使用 `P8`、`P13` 等掌控板别名，接线说明同时写出星核板丝印。
 - DHT11 每 2200 ms 读取一次；超声波每 80～120 ms 测距一次。
 - 多模块项目用 `millis()` 分节拍。只有超声波触发脉冲允许微秒级等待。
@@ -14,20 +17,30 @@
 
 ```cpp
 #include <MPython.h>
-#include <DFRobot_SSD1306_I2C.h>
-
-DFRobot_SSD1306_I2C oled;
 
 void setup() {
-  oled.begin(0x3C);  // 星核板默认 I2C：SDA=P20，SCL=P19
-  oled.setCursorLine(1);
-  oled.printLine("StarCore ready");
+  // 软件使用掌控板 display 逻辑；实物仍是星核板外接 OLED。
+  display.begin(0x3C);  // 星核板 I2C：SDA=P20，SCL=P19
+  display.setCursor(0, 0);
+  display.print("StarCore ready");
+  display.setCursor(48, 24);
+  display.print("你好");
 }
 
 void loop() {}
 ```
 
-若黑屏，先扫描 0x3C/0x3D，不要凭猜测更换库。
+外接屏是 SSD1306 兼容的 128×64 I²C 屏。软件中的全局 `display` 对象会走默认 I²C 总线 P20/P19，所以不需要把物理屏误认为掌控板上的屏幕，也不需要再创建一个 SSD1306 对象。若黑屏，先扫描 0x3C/0x3D，不要凭猜测更换库。
+
+### 中文字库规则
+
+掌控板编译目标定义了 `ARDUINO_ESP32_DEV`。在本机 Mind+ 的 `DFRobot_SSD1306.cpp` 中，这条分支的 `print("中文")` 从 Flash 地址 `0x400000` 读取 `Noto_Sans_CJK_SC_Light16.xbf`。因此：
+
+- 不要为掌控板目标生成 `chCode` 数组，也不要声称 `setChCode()` 会让代码内点阵生效；该目标的实际中文路径会忽略 `setChCode()` 数据。
+- 通过 Mind+ 桌面软件上传时，Mind+ 会检查并在需要时把 `Noto_Sans_CJK_SC_Light16.xbf` 写入 `0x400000`。第一次写入会比普通上传更久。
+- 若代码显示英文正常、中文为空白或乱码，先用 Mind+ 图形化模式做一次只显示“你好”的上传，让 Mind+ 补齐字库；再回到 Arduino 代码模式上传。
+- 只完成“编译/上传”不能证明中文显示正确。验收时必须亲眼看到外接 OLED 出现目标中文。
+- 使用 Arduino CLI 或本地桥接器只上传应用程序时，可能不会写入 `0x400000` 字库；未检查字库前只能标记为“编译通过”，不能标记为“中文显示已通过”。
 
 ## DHT11（IDMS-0008）
 
@@ -92,7 +105,6 @@ void loop() {
 
 ```cpp
 #include <MPython.h>
-#include <DFRobot_NeoPixel.h>
 
 const int LED_PIN = P8;
 const int LED_COUNT = 8;
@@ -117,6 +129,72 @@ void loop() {
 `LED_COUNT` 必须改成实际灯珠数。灯带使用独立 5V、电源共地，可靠方案在 DIN 前加入 3.3V→5V 逻辑电平转换。
 
 课堂推荐用 74AHCT125：VCC 接外部 5V、GND 接共地、`/OE` 接 GND、A 接 P8、Y 经 330Ω 电阻接灯带 DIN；芯片旁加 0.1µF 去耦，灯带电源入口加 500～1000µF 电容。按最坏约 60mA/灯珠估算电源并留至少 30% 余量。USB 给星核板供电时，不要把外部 5V 随意并入星核板 5V 轨。
+
+## OLED 中文 + WS2812 合并基线
+
+下面是课堂组合项目的标准写法。只包含 `MPython.h`，OLED 使用全局 `display`，外接灯带另建 `strip` 对象；不要再叠加 SSD1306、NeoPixel 或 U8g2 头文件。
+
+```cpp
+#include <MPython.h>
+
+const int LED_PIN = P8;
+const int LED_COUNT = 24;
+const int BRIGHTNESS = 40;
+const unsigned long STEP_MS = 30;
+
+DFRobot_NeoPixel strip;
+unsigned long lastStepMs = 0;
+uint16_t colorStep = 0;
+
+uint32_t wheel(uint8_t position) {
+  position = 255 - position;
+  if (position < 85) return strip.Color(255 - position * 3, 0, position * 3);
+  if (position < 170) {
+    position -= 85;
+    return strip.Color(0, position * 3, 255 - position * 3);
+  }
+  position -= 170;
+  return strip.Color(position * 3, 255 - position * 3, 0);
+}
+
+void setup() {
+  Serial.begin(115200);
+
+  display.begin(0x3C);
+  display.setCursor(48, 24);
+  display.print("你好");
+
+  strip.begin(LED_PIN, LED_COUNT, BRIGHTNESS, NEO_GRB + NEO_KHZ800);
+  strip.clear();
+  strip.show();
+}
+
+void loop() {
+  unsigned long now = millis();
+  if (now - lastStepMs < STEP_MS) return;
+  lastStepMs = now;
+
+  for (int i = 0; i < LED_COUNT; ++i) {
+    uint8_t position = (i * 256 / LED_COUNT + colorStep) & 255;
+    strip.setPixelColor(i, wheel(position));
+  }
+  strip.show();
+  colorStep = (colorStep + 1) & 255;
+}
+```
+
+### 链接错误恢复
+
+若日志出现 `multiple definition of DFRobot_SSD1306...` 或 `undefined reference to u8g2_...`，先检查代码是否同时包含了 `MPython.h`、SSD1306、NeoPixel 或 U8g2。改成上面的单头文件模板后重新编译。
+
+若代码已改但日志仍然指向已经删除的 U8g2 变量或旧行号，说明 Mind+ 仍在使用旧对象文件：
+
+1. 保存代码并关闭 Mind+。
+2. 在资源管理器地址栏输入 `%LOCALAPPDATA%\DFScratch`。
+3. 只删除其中的 `cache` 文件夹；不要删除 `E:\Mind+\Arduino\libraries`，也不要删除学生项目。
+4. 重新打开 Mind+，选择“掌控板”，再编译一次。
+
+清缓存是“日志仍引用旧代码”时的恢复步骤，不是每次编译前都做的固定动作。
 
 ## 自研共阳 RGB 灯（IDMD-0001）
 
