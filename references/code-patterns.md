@@ -9,7 +9,7 @@
 - 禁止在课堂默认 Mind+ V1.8.1 RC3.0 的掌控板上传模式中生成 U8g2。当前构建链会出现 `u8g2_DrawGlyph` 等 `undefined reference` 链接错误。
 - 只使用本机 Mind+ 头文件中存在的 API。DFRobot NeoPixel 支持 `setPixelColor()`、`setRangeColor()`、`Color()` 和 `rgbToColor()`；不支持 Adafruit 风格的 `ColorHSV()`。
 - 代码中使用 `P8`、`P13` 等掌控板别名，接线说明同时写出星核板丝印。
-- DHT11 每 2200 ms 读取一次；超声波每 80～120 ms 测距一次。
+- DHT11 每 2500 ms 只调用一个 getter；超声波每 80～120 ms 测距一次。
 - 多模块项目用 `millis()` 分节拍。只有超声波触发脉冲允许微秒级等待。
 - 传感器无效时，灯带转为黄色或熄灭，舵机保持安全角度，不继续危险动作。
 
@@ -28,16 +28,19 @@
 void setup() {
   // 软件使用掌控板 display 逻辑；实物仍是星核板外接 OLED。
   display.begin(0x3C);  // OLED 整体插到信号板 6 个 I2C 接口中的任意空闲一个
-  display.setCursor(0, 0);
-  display.print("StarCore ready");
-  display.setCursor(48, 24);
-  display.print("你好");
+  display.setCursorLine(1);
+  display.printLine("StarCore ready");
+  display.setCursorLine(2);
+  display.printLine("你好");
+  display.fillInLine(3, 0);
 }
 
 void loop() {}
 ```
 
 外接屏是 SSD1306 兼容的 128×64 I²C 屏，且该模块已确认支持 3.3V/5V 供电。把四针线整体插入信号板 6 个 I²C 接口中的任意空闲一个；不要让学生逐根寻找 P19/P20。软件中的全局 `display` 对象会使用接口背后的默认板内总线 P20/P19，所以不需要再创建 SSD1306 对象。若黑屏，先检查插头是否对齐，再扫描 0x3C/0x3D；不要凭猜测更换库。
+
+动态数值不要反复 `setCursor()+print()`，否则短内容覆盖长内容会留下旧字符。整行刷新使用 `setCursorLine(1..4)+printLine(完整内容)`；`printLine()` 会先清行。像素、清屏和图形 API 以 [mindplus-graphical-baseline.md](mindplus-graphical-baseline.md) 为准。
 
 ### 中文字库规则
 
@@ -55,25 +58,33 @@ void loop() {}
 #include <MPython.h>
 #include <DFRobot_DHT.h>
 
-const int DHT_PIN = P14;
+const int DHT_PIN = P0;
 DFRobot_DHT dht;
 bool readHumidityNext = true;
 
 void setup() {
   Serial.begin(115200);
   dht.begin(DHT_PIN, DHT11);
+  delay(2500);
 }
 
 void loop() {
   // 当前 Mind+ DHT 库每个 getter 都会触发一次总线读取，不能连续调用两个。
-  if (readHumidityNext) Serial.printf("H=%.1f%%\n", dht.getHumidity());
-  else Serial.printf("T=%.1fC\n", dht.getTemperature());
+  if (readHumidityNext) {
+    float humidity = dht.getHumidity();
+    if (humidity >= 5.0f && humidity <= 95.0f) Serial.printf("H=%.1f%%\n", humidity);
+    else Serial.printf("H invalid/raw=%.1f\n", humidity);
+  } else {
+    float temperature = dht.getTemperature();
+    if (temperature >= -20.0f && temperature <= 60.0f) Serial.printf("T=%.1fC\n", temperature);
+    else Serial.printf("T invalid/raw=%.1f\n", temperature);
+  }
   readHumidityNext = !readHumidityNext;
-  delay(2200);
+  delay(2500);
 }
 ```
 
-在多模块项目中同样每 2200 ms 只调用一个 getter，温度和湿度交替更新；不要在同一节拍连续调用 `getHumidity()` 与 `getTemperature()`。
+星核板课堂默认把 SIG 接 P0，并用 3.3V 供电。在多模块项目中每 2500 ms 只调用一个 getter，温度和湿度交替更新；不要在同一节拍连续调用两个 getter。当前库通信失败会保留初始值 0 而不是 `NAN`，因此湿度 0 应显示为通信失败，不使用 `isnan()`。
 
 ## 超声波（IDMS-0009）
 
@@ -168,8 +179,8 @@ void setup() {
   Serial.begin(115200);
 
   display.begin(0x3C);
-  display.setCursor(48, 24);
-  display.print("你好");
+  display.setCursorLine(2);
+  display.printLine("你好");
 
   strip.begin(LED_PIN, LED_COUNT, BRIGHTNESS, NEO_GRB + NEO_KHZ800);
   strip.clear();
@@ -285,7 +296,7 @@ void loop() {
     lastDistanceMs = now;
     // 读取超声波并更新状态
   }
-  if (now - lastDhtMs >= 2200) {
+  if (now - lastDhtMs >= 2500) {
     lastDhtMs = now;
     // 读取 DHT11
   }

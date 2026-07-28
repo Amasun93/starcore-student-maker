@@ -50,7 +50,7 @@ description: 面向小学、初中学生完成星核板随堂开发与环境调�
 1. 先读 [board-and-mindplus.md](references/board-and-mindplus.md)、[classroom-modules.md](references/classroom-modules.md) 和 [wiring-safety.md](references/wiring-safety.md)。
 2. 根据需求列输入、输出、状态、时序、供电和模块数量。
 3. 先做引脚占用表，再写代码；I²C 模块默认使用信号板上符合模块电压的空闲 I²C 接口，并保留板内 I²C 总线、只输入脚、板载功能和启动相关脚。
-4. 生成代码前读 [code-patterns.md](references/code-patterns.md)，优先组合已验证模式。
+4. 生成代码前先读 [mindplus-graphical-baseline.md](references/mindplus-graphical-baseline.md)，按 Mind+ 图形化 C++ 生成器和本机头文件核对 API；再读 [code-patterns.md](references/code-patterns.md) 组合已验证模式。不得凭其他 Arduino 库或 MicroPython 经验猜方法名。
    OLED/WS2812 项目必须遵守其中的 Mind+ 单头文件规则：使用 `MPython.h` 暴露的全局 `display` 和 NeoPixel 类型，不生成 U8g2，不重复包含 SSD1306/NeoPixel 头文件。
 5. 按 [student-output.md](references/student-output.md) 在任务结果目录生成：
    - `<项目名>/main.ino`
@@ -82,7 +82,9 @@ description: 面向小学、初中学生完成星核板随堂开发与环境调�
 - 5V 信号不直接进入 ESP32；舵机和较长灯带不用星核板 3.3V 供动力电。
 - UART 的 TX/RX 交叉，所有外部电源与星核板共地。
 - DHT11 间隔至少 2 秒，超声波间隔至少 70 ms。
-- 当前 Mind+ DHT 库每个 getter 都会触发读取；温度和湿度必须每 2200ms 交替调用，不能在同一节拍连续调用两个 getter。
+- 当前 Mind+ DHT 库每个 getter 都会触发读取；温度和湿度必须每 2500ms 交替调用，不能在同一节拍连续调用两个 getter。
+- IDMS-0008 默认接 P0 并使用 3.3V；P14 只作为排障备选。DHT 通信失败初始值为 0，不用 `isnan()` 判断。
+- OLED 动态整行数据使用 `setCursorLine()+printLine()`；像素用 `point()`，清屏用 `fillScreen(0)`，不生成 `drawPixel()` 或 `clear()`。
 - 接近人手时，运动部件默认停止、打开或报警；不得生成自动夹紧/关门逻辑。
 - 代码只使用已确认的库/API；串口舵机协议不明时停止在接线与待确认项。
 - OLED 中文项目已区分“上传成功”和“中文实屏显示成功”；英文正常、中文异常时按字库流程处理，不把 `setChCode()` 点阵或 U8g2 当作掌控板目标的修复方案。

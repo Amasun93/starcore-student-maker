@@ -25,7 +25,7 @@ class MindPlusOledPatternsTest(unittest.TestCase):
         self.assertNotIn("#include <DFRobot_SSD1306_I2C.h>", oled)
         self.assertNotIn("U8g2lib.h", oled)
         self.assertIn("display.begin(0x3C)", oled)
-        self.assertIn('display.print("你好")', oled)
+        self.assertIn('display.printLine("你好")', oled)
 
     def test_oled_documents_font_flash_and_forbids_u8g2(self):
         self.assertIn("0x400000", PATTERNS)
