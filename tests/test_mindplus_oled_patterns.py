@@ -45,6 +45,12 @@ class MindPlusOledPatternsTest(unittest.TestCase):
         self.assertIn("multiple definition", PATTERNS)
         self.assertIn("undefined reference", PATTERNS)
 
+    def test_official_wiki_scope_does_not_override_local_mindplus_evidence(self):
+        self.assertIn("https://wiki.dfrobot.com.cn/_SKU_DFR0608_掌控板", PATTERNS)
+        self.assertIn("https://wiki.dfrobot.com.cn/_SKU_DFR0486_Gravity_I2C_OLED-2864显示屏", PATTERNS)
+        self.assertRegex(PATTERNS, r"通用[^\n]*U8g2")
+        self.assertRegex(PATTERNS, r"本机 Mind\+ 2\.0\.6[^\n]*(优先|基线|为准)")
+
 
 if __name__ == "__main__":
     unittest.main()
