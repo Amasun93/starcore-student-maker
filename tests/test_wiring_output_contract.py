@@ -1,4 +1,5 @@
 import unittest
+import json
 from pathlib import Path
 
 
@@ -33,6 +34,25 @@ class WiringOutputContractTest(unittest.TestCase):
         self.assertNotIn("外接 IDMD-0021 OLED 仍接 SCL=P19、SDA=P20", board)
         self.assertNotIn("| SCL | P19 |", modules)
         self.assertIn("信号板", patterns)
+
+    def test_first_block_includes_mindplus_extension_setup(self):
+        skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        output = (ROOT / "references" / "student-output.md").read_text(encoding="utf-8")
+        for content in (skill, output):
+            self.assertIn("Mind+ 扩展准备", content)
+            self.assertIn("缺少扩展库", content)
+        self.assertIn("第一行必须是“先拔掉 USB 和外部电源”", skill)
+
+    def test_filtered_dependency_catalog_covers_student_modules(self):
+        catalog = json.loads(
+            (ROOT / "assets" / "mindplus_extension_dependencies.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        headers = catalog["headers"]
+        self.assertEqual(headers["DFRobot_URM10.h"]["extension_id"], "sen0001")
+        self.assertEqual(headers["DFRobot_DHT.h"]["extension_id"], "dhtTHSensor")
+        self.assertEqual(headers["DFRobot_Servo.h"]["extension_id"], "steer")
 
 
 if __name__ == "__main__":

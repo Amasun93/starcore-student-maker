@@ -51,6 +51,23 @@ class MindPlusGraphicalBaselineTest(unittest.TestCase):
         self.assertNotIn("display.drawPixel(", oled)
         self.assertNotIn("display.clear()", oled)
 
+    def test_ultrasonic_uses_verified_urm10_and_starcore_h_o_ports(self):
+        ultrasonic = section("超声波（IDMS-0009）")
+        self.assertIn("#include <DFRobot_URM10.h>", ultrasonic)
+        self.assertIn("getDistanceCM(P_H, P_O)", ultrasonic)
+        self.assertNotIn("unsigned long us = pulseIn", ultrasonic)
+        self.assertNotIn("TRIG_PIN = P13", ultrasonic)
+        self.assertNotIn("ECHO_PIN = P2", ultrasonic)
+
+        board = (ROOT / "references" / "board-and-mindplus.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("TRIG=H、ECHO=O", board)
+        self.assertIn("`P_H` / `P_O`", board)
+        self.assertTrue(
+            (ROOT / "tests" / "fixtures" / "ultrasonic_h_o" / "ultrasonic_h_o.ino").is_file()
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

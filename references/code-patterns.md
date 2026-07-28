@@ -8,7 +8,7 @@
 - 使用 OLED 或 WS2812 时不要再写 `#include <DFRobot_SSD1306_I2C.h>`、`#include <DFRobot_NeoPixel.h>`；需要 DHT11、舵机等未由 `MPython.h` 带入的库时，才单独包含对应头文件。
 - 禁止在课堂默认 Mind+ V1.8.1 RC3.0 的掌控板上传模式中生成 U8g2。当前构建链会出现 `u8g2_DrawGlyph` 等 `undefined reference` 链接错误。
 - 只使用本机 Mind+ 头文件中存在的 API。DFRobot NeoPixel 支持 `setPixelColor()`、`setRangeColor()`、`Color()` 和 `rgbToColor()`；不支持 Adafruit 风格的 `ColorHSV()`。
-- 代码中使用 `P8`、`P13` 等掌控板别名，接线说明同时写出星核板丝印。
+- 代码中使用 `P8`、`P_H`、`P_O` 等掌控板别名，接线说明同时写出星核板丝印。
 - DHT11 每 2500 ms 只调用一个 getter；超声波每 80～120 ms 测距一次。
 - 多模块项目用 `millis()` 分节拍。只有超声波触发脉冲允许微秒级等待。
 - 传感器无效时，灯带转为黄色或熄灭，舵机保持安全角度，不继续危险动作。
@@ -90,34 +90,23 @@ void loop() {
 
 ```cpp
 #include <MPython.h>
+#include <DFRobot_URM10.h>
 
-const int TRIG_PIN = P13;
-const int ECHO_PIN = P2;
-
-float readDistanceCm() {
-  digitalWrite(TRIG_PIN, LOW);
-  delayMicroseconds(2);
-  digitalWrite(TRIG_PIN, HIGH);
-  delayMicroseconds(10);
-  digitalWrite(TRIG_PIN, LOW);
-  unsigned long us = pulseIn(ECHO_PIN, HIGH, 30000);
-  return us == 0 ? -1.0f : us * 0.0343f / 2.0f;
-}
+DFRobot_URM10 ultrasonic;
 
 void setup() {
   Serial.begin(115200);
-  pinMode(TRIG_PIN, OUTPUT);
-  pinMode(ECHO_PIN, INPUT);
-  digitalWrite(TRIG_PIN, LOW);
 }
 
 void loop() {
-  Serial.printf("distance=%.1f cm\n", readDistanceCm());
+  float distanceCm = ultrasonic.getDistanceCM(P_H, P_O);
+  if (distanceCm > 0.0f) Serial.printf("distance=%.1f cm\n", distanceCm);
+  else Serial.println("ultrasonic timeout or wiring error");
   delay(100);
 }
 ```
 
-模块若以 5V 供电，ECHO 必须先确认不超过 3.3V；必要时加分压或电平转换。
+标准接线为 TRIG→H、ECHO→O；图形化扩展和历史工程都使用 `DFRobot_URM10`，不要改回手写 `pulseIn()`。当前库超时返回 0。模块若以 5V 供电，ECHO 必须先确认不超过 3.3V；必要时加分压或电平转换。
 
 ## 三线 WS2812 灯带
 

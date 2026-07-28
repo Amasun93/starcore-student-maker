@@ -39,7 +39,13 @@
 
 ## 代码交付
 
-从 `assets/starcore_student_enclosure.scad` 复制项目模板，修改顶部参数。模板不得依赖外部 DXF/STEP/STL，学生复制一份 `.scad` 即可运行。
+先创建只含项目参数的 JSON，再运行 `scripts/generate_student_enclosure.py --config <参数.json> --output <项目>/enclosure.scad`。生成器只替换模板顶部允许修改的参数，并保留真实四孔、蓝色定位件、公差片和碰撞断言；模板能够表达的规则外壳禁止从零重写。模板不得依赖外部 DXF/STEP/STL，学生复制一份 `.scad` 即可运行。
+
+如果 WorkBuddy/AI 当前没有写文件或运行 Python 的权限，不得只交付 JSON 和命令。此时完整读取 `assets/starcore_student_enclosure.scad`，逐字保留函数与模块主体，只手工替换与 JSON 同名的顶部参数，然后把完整结果放进回复的 `scad` 代码块。仍须通过四个模板签名检查。
+
+回复中粘贴完整 SCAD 前，检查代码包含 `starcore_fastener_status`、`function rects_overlap`、`starcore_locator_preview` 和 `part == "tolerance_coupon"`。少一项都不能交付，必须回到生成器重新生成。
+
+打开 OpenSCAD 后先按 F5 预览并查看控制台的布局检查。`starcore overlaps moduleN`、`moduleN overlaps moduleM` 或 `exceeds inner shell` 都表示板件重叠或越出内腔；先移动模块或扩大盒体，再导出 STL。OpenSCAD 2021 命令行遇到断言时可能仍返回退出码 0，所以自动检查必须同时确认控制台没有 `ERROR: Assertion`，并且没有 `Current top level object is empty`。通过这项检查只说明二维板件包络没有直接相交，仍要按实物检查插头高度、线束弯曲和舵机运动范围。
 
 使用 `part="fit_check"` 查看板、蓝色定位件和安装柱；使用 `part="hole_check"` 隐藏蓝色件，检查四个 PCB 孔与中心路径。这两项是视觉预览，不是公差试片。打印前先导出 `part="tolerance_coupon"` 校准孔径。最终导出 `base` 和 `lid_print`；`lid` 保留装配方向，`lid_print` 才是外表面贴打印板的免支撑方向。
 

@@ -52,31 +52,35 @@ description: 面向小学、初中学生完成星核板随堂开发与环境调�
 3. 先做引脚占用表，再写代码；I²C 模块默认使用信号板上符合模块电压的空闲 I²C 接口，并保留板内 I²C 总线、只输入脚、板载功能和启动相关脚。
 4. 生成代码前先读 [mindplus-graphical-baseline.md](references/mindplus-graphical-baseline.md)，按 Mind+ 图形化 C++ 生成器和本机头文件核对 API；再读 [code-patterns.md](references/code-patterns.md) 组合已验证模式。不得凭其他 Arduino 库或 MicroPython 经验猜方法名。
    OLED/WS2812 项目必须遵守其中的 Mind+ 单头文件规则：使用 `MPython.h` 暴露的全局 `display` 和 NeoPixel 类型，不生成 U8g2，不重复包含 SSD1306/NeoPixel 头文件。
-5. 按 [student-output.md](references/student-output.md) 在任务结果目录生成：
+5. 生成代码前读取 `assets/mindplus_extension_dependencies.json`，把代码中的每个额外头文件转换为学生需要在 Mind+ 前端添加的扩展。第一个 `text` 块必须先写“Mind+ 扩展准备”；出现 `No such file or directory` 时说明“缺少扩展库”，不能让学生去网上手工搬库，也不能临时换成未经验证的库。
+6. 按 [student-output.md](references/student-output.md) 在任务结果目录生成：
    - `<项目名>/main.ino`
    - `<项目名>/接线与操作.md`
    - 需要外壳时再生成 `<项目名>/enclosure.scad`
-6. 只要生成程序，回复中的编程部分必须依次给出两个代码块：第一个 `text` 代码块写模块怎么接，第二个 `cpp` 代码块写可整体复制到 Mind+ 的完整代码。不得把接线拆成多块，也不得只给文件链接。
-7. 需要外壳时，在上述两个代码块之后再给完整 `scad` 代码块；这不改变编程部分固定为两个代码块的规则。
+7. 只要生成程序，回复中的编程部分必须依次给出两个代码块：第一个 `text` 代码块的第一行必须是“先拔掉 USB 和外部电源”，随后写 Mind+ 扩展准备和模块怎么接；第二个 `cpp` 代码块写可整体复制到 Mind+ 的完整代码。不得把接线拆成多块，也不得只给文件链接。I²C 接线块只写信号板匹配电压的空闲接口，不向学生展示板内 P19/P20。
+8. 需要外壳时，在上述两个代码块之后再给完整 `scad` 代码块；这不改变编程部分固定为两个代码块的规则。
 
 代码必须是完整 `.ino`，包含头文件、对象、引脚常量、`setup()` 和 `loop()`；不要只给片段或伪代码。
 
 ## 参数化外壳工作流
 
 1. 先读 [modeling.md](references/modeling.md)。
-2. 复制 [starcore_student_enclosure.scad](assets/starcore_student_enclosure.scad) 为项目的 `enclosure.scad`，再按模块布局修改顶部参数。
+2. 为项目建立 JSON 参数，然后必须用 `scripts/generate_student_enclosure.py --config <参数.json> --output <项目>/enclosure.scad` 从 [starcore_student_enclosure.scad](assets/starcore_student_enclosure.scad) 生成。若当前环境没有文件写权限，必须完整读取模板，逐字保留模板主体，只替换允许的顶部参数，并仍在回复中提供完整 `scad`；不能只给 JSON 和命令。模板可以表达的规则盒体禁止从零重写，不得自行重写 `rounded_prism`、`base`、`lid` 或安装柱模块。
 3. 代码必须自包含，不引用学生电脑上不存在的 DXF、STEP、STL 或字体文件。
 4. 保留 `part="base"`、`part="lid"`、`part="assembled"`、`part="fit_check"` 和 `part="hole_check"` 输出模式。
    另保留 `part="lid_print"` 的免支撑朝向和 `part="tolerance_coupon"` 的PETG孔径校准片。
 5. 星核板四孔必须保持 80×42 mm、PCB 孔 Ø4.25 mm；蓝色定位件预览最大外径 Ø5.56 mm。不要把 PCB 孔、定位件内孔和打印底孔混成一个尺寸。
 6. 默认 X1C、0.4 mm、Generic PETG；孔槽和上盖插合使用 PETG 公差起点，并明确实物打印前需校准。
 7. 学生版只生成电子模块规则盒体。舵机支架、门板、铰链、连杆和运动机构未取得实测尺寸时，不得假装已建模完成；只保留线束/轴避让并列出待实测项。
+8. 输出或保存 `scad` 前检查它仍包含四个模板签名：`starcore_fastener_status`、`function rects_overlap`、`starcore_locator_preview`、`part == "tolerance_coupon"`。缺少任意一项就说明 AI 重写了模板，必须丢弃并重新用生成器制作。
+9. 交付前必须运行 OpenSCAD 布局检查；星核板或模块包络重叠、越出内腔时先移动模块或扩大盒体。OpenSCAD 2021 可能在断言失败时仍返回退出码 0，因此还必须检查控制台没有 `ERROR: Assertion` 且顶层对象非空。布局检查失败的代码不得交给学生。
 
 ## 交付前检查
 
 - 明确写出“默认按星核板设计，Mind+ 中选择掌控板”。
 - 学生说明使用短句；专业词第一次出现时已解释。
 - 编程结果依次包含两个代码块：模块接线 `text` 块和完整程序 `cpp` 块。
+- 第一个 `text` 块包含本项目的 Mind+ 扩展页面操作；缺少扩展库时给出对应扩展名称。
 - 每根非插座式连接都有模块端、星核板端、引脚别名和方向；I²C 模块写清所用电压排与任意空闲接口。
 - 接线代码块已提示断电接线和请老师检查；需要外壳时也已给出完整 `scad` 代码块。
 - 5V 信号不直接进入 ESP32；舵机和较长灯带不用星核板 3.3V 供动力电。
@@ -89,6 +93,8 @@ description: 面向小学、初中学生完成星核板随堂开发与环境调�
 - 代码只使用已确认的库/API；串口舵机协议不明时停止在接线与待确认项。
 - OLED 中文项目已区分“上传成功”和“中文实屏显示成功”；英文正常、中文异常时按字库流程处理，不把 `setChCode()` 点阵或 U8g2 当作掌控板目标的修复方案。
 - 外壳开孔与接线一致，舵机运动区不得被壳体或线束阻挡。
+- 外壳沿用学生模板且布局检查无重叠、无越界；未运行检查时明确标记待验证。
+- 完整 `scad` 代码保留四个模板签名；不得用另一套简化盒体冒充学生模板。
 - 区分“已生成”“已编译”“已上传”“已打印”；没有真实执行的步骤不得声称成功。
 
 ## 权限边界

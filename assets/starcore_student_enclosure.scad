@@ -174,12 +174,95 @@ function mount_pilot_diameter() =
     module_mount_hole_mode == "clearance" ? m3_free_clearance_diameter :
     custom_mount_hole_diameter;
 
+// 规则板件的二维包络检查。它用于阻止明显重叠和越界，不能代替
+// 接插件高度、线束弯曲半径和舵机运动范围的实物检查。
+function proxy_width(kind, custom_width) =
+    kind == "small" ? 30 : kind == "long" ? 55 : custom_width;
+function proxy_depth(kind, custom_depth) =
+    kind == "small" ? 30 : kind == "long" ? 30 : custom_depth;
+function aabb_half_x(w, d, rotation) =
+    (abs(cos(rotation))*w + abs(sin(rotation))*d) / 2;
+function aabb_half_y(w, d, rotation) =
+    (abs(sin(rotation))*w + abs(cos(rotation))*d) / 2;
+function rects_overlap(ax, ay, aw, ad, ar, bx, by, bw, bd, br) =
+    abs(ax-bx) < aabb_half_x(aw,ad,ar) + aabb_half_x(bw,bd,br) &&
+    abs(ay-by) < aabb_half_y(aw,ad,ar) + aabb_half_y(bw,bd,br);
+function rect_inside(cx, cy, w, d, rotation) =
+    abs(cx) + aabb_half_x(w,d,rotation) <= outer_width/2-wall &&
+    abs(cy) + aabb_half_y(w,d,rotation) <= outer_depth/2-wall;
+
+starcore_proxy_x = starcore_x
+    - starcore_board_center_y_from_mount * sin(starcore_rotation);
+starcore_proxy_y = starcore_y
+    + starcore_board_center_y_from_mount * cos(starcore_rotation);
+m1w = proxy_width(module1_type,module1_width);
+m1d = proxy_depth(module1_type,module1_depth);
+m2w = proxy_width(module2_type,module2_width);
+m2d = proxy_depth(module2_type,module2_depth);
+m3w = proxy_width(module3_type,module3_width);
+m3d = proxy_depth(module3_type,module3_depth);
+m4w = proxy_width(module4_type,module4_width);
+m4d = proxy_depth(module4_type,module4_depth);
+
 assert(wall >= 1.2, "wall must be at least 1.2 mm");
 assert(lid_thickness - case_screw_head_depth >= 1.0,
        "lid needs at least 1.0 mm below the screw head recess");
 assert(fit_clearance_per_side >= 0, "fit clearance cannot be negative");
 assert(opening_clearance_per_side >= 0, "opening clearance cannot be negative");
 assert(lid_lip_wall > 0 && lid_lip_height > 0, "lid lip dimensions must be positive");
+assert(!starcore_mount || rect_inside(
+           starcore_proxy_x,starcore_proxy_y,
+           starcore_board_width,starcore_board_depth,starcore_rotation),
+       "starcore exceeds inner shell");
+assert(module1_type == "none" || rect_inside(module1_x,module1_y,m1w,m1d,module1_rotation),
+       "module1 exceeds inner shell");
+assert(module2_type == "none" || rect_inside(module2_x,module2_y,m2w,m2d,module2_rotation),
+       "module2 exceeds inner shell");
+assert(module3_type == "none" || rect_inside(module3_x,module3_y,m3w,m3d,module3_rotation),
+       "module3 exceeds inner shell");
+assert(module4_type == "none" || rect_inside(module4_x,module4_y,m4w,m4d,module4_rotation),
+       "module4 exceeds inner shell");
+
+assert(!starcore_mount || module1_type == "none" || !rects_overlap(
+           starcore_proxy_x,starcore_proxy_y,starcore_board_width,starcore_board_depth,starcore_rotation,
+           module1_x,module1_y,m1w,m1d,module1_rotation),
+       "starcore overlaps module1");
+assert(!starcore_mount || module2_type == "none" || !rects_overlap(
+           starcore_proxy_x,starcore_proxy_y,starcore_board_width,starcore_board_depth,starcore_rotation,
+           module2_x,module2_y,m2w,m2d,module2_rotation),
+       "starcore overlaps module2");
+assert(!starcore_mount || module3_type == "none" || !rects_overlap(
+           starcore_proxy_x,starcore_proxy_y,starcore_board_width,starcore_board_depth,starcore_rotation,
+           module3_x,module3_y,m3w,m3d,module3_rotation),
+       "starcore overlaps module3");
+assert(!starcore_mount || module4_type == "none" || !rects_overlap(
+           starcore_proxy_x,starcore_proxy_y,starcore_board_width,starcore_board_depth,starcore_rotation,
+           module4_x,module4_y,m4w,m4d,module4_rotation),
+       "starcore overlaps module4");
+assert(module1_type == "none" || module2_type == "none" || !rects_overlap(
+           module1_x,module1_y,m1w,m1d,module1_rotation,
+           module2_x,module2_y,m2w,m2d,module2_rotation),
+       "module1 overlaps module2");
+assert(module1_type == "none" || module3_type == "none" || !rects_overlap(
+           module1_x,module1_y,m1w,m1d,module1_rotation,
+           module3_x,module3_y,m3w,m3d,module3_rotation),
+       "module1 overlaps module3");
+assert(module1_type == "none" || module4_type == "none" || !rects_overlap(
+           module1_x,module1_y,m1w,m1d,module1_rotation,
+           module4_x,module4_y,m4w,m4d,module4_rotation),
+       "module1 overlaps module4");
+assert(module2_type == "none" || module3_type == "none" || !rects_overlap(
+           module2_x,module2_y,m2w,m2d,module2_rotation,
+           module3_x,module3_y,m3w,m3d,module3_rotation),
+       "module2 overlaps module3");
+assert(module2_type == "none" || module4_type == "none" || !rects_overlap(
+           module2_x,module2_y,m2w,m2d,module2_rotation,
+           module4_x,module4_y,m4w,m4d,module4_rotation),
+       "module2 overlaps module4");
+assert(module3_type == "none" || module4_type == "none" || !rects_overlap(
+           module3_x,module3_y,m3w,m3d,module3_rotation,
+           module4_x,module4_y,m4w,m4d,module4_rotation),
+       "module3 overlaps module4");
 
 module rounded_prism(w, d, h, r) {
     rr = min(r, min(w, d)/2 - 0.01);

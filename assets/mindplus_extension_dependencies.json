@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0.0",
+  "source": "filtered from private starcore-project-maker v1.4.0",
+  "mindplus_version": "V1.8.1 RC3.0",
+  "headers": {
+    "DFRobot_URM10.h": {
+      "extension_id": "sen0001",
+      "ui_name": "Ultrasonic Sensor"
+    },
+    "DFRobot_DHT.h": {
+      "extension_id": "dhtTHSensor",
+      "ui_name": "DHT11/22 Temperature and Humidity Sensor"
+    },
+    "DFRobot_Servo.h": {
+      "extension_id": "steer",
+      "ui_name": "Micro Servo"
+    }
+  },
+  "board_bundled": [
+    "MPython.h",
+    "DFRobot_NeoPixel",
+    "display"
+  ]
+}

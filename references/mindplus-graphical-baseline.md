@@ -2,6 +2,18 @@
 
 本页只适用于课堂默认 Mind+ V1.8.1 RC3.0、上传模式中的“掌控板”Arduino/C++。生成星核板程序前，先用本页核对 API；不得根据 Adafruit、U8g2、MicroPython 或其他开发板经验猜方法名。
 
+## Mind+ 扩展准备
+
+手动 Arduino/C++ 编辑器不会看到代码就自动下载库。先在上传模式添加“掌控板”，再从左下角“扩展”页面添加本项目需要的模块：
+
+| 代码头文件 | 扩展搜索名 | 扩展 ID |
+|---|---|---|
+| `DFRobot_URM10.h` | Ultrasonic Sensor | `sen0001` |
+| `DFRobot_DHT.h` | DHT11/22 Temperature and Humidity Sensor | `dhtTHSensor` |
+| `DFRobot_Servo.h` | Micro Servo | `steer` |
+
+OLED 与 WS2812 使用“掌控板”随附的 `MPython.h`。出现 `No such file or directory` 时先补加对应扩展；不要让学生到网上手工搬 Arduino 库。
+
 ## 证据优先级
 
 1. Mind+ 图形化积木的 C++ 生成器。
@@ -100,4 +112,3 @@ IDMS-0008 使用 3.3V 供电。模块 SIG 有约 5.1kΩ 上拉；使用 5V 供�
 ## C++ 与 MicroPython 不得混用
 
 Mind+ 的 MicroPython 屏幕 API 是 `oled.pixel()`、`oled.line()`、`oled.rect()`、`oled.fill_rect()`、`oled.show()` 等。它们不是 Arduino/C++ 的 `display.*` API。学生在 Mind+ 中选择掌控板 Arduino/C++ 时，只使用本页的 C++ 映射。
-
