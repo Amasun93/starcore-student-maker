@@ -29,6 +29,7 @@ DEFAULT_FQBN = (
 )
 DEFAULT_UPLOAD_BAUD = 1_500_000
 PATH_OVERRIDE_ENV = "STARCORE_ALLOW_TOOL_PATH_OVERRIDE"
+TRUSTED_BOARD_FILE_ENV = "STARCORE_TRUSTED_BOARD_FILE"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -395,31 +396,136 @@ def compile_result(
     return result
 
 
-def _resolve_upload_port(requested: Optional[str]) -> tuple[Optional[str], dict[str, Any], Optional[str]]:
+def _resolve_upload_port(
+    requested: Optional[str], *, allow_multiple: bool = False,
+) -> tuple[Optional[str], dict[str, Any], Optional[str]]:
     scan = ports_result()
     eligible = {item.upper(): item for item in scan["eligible_ports"]}
     bluetooth = {item.upper() for item in scan["excluded_bluetooth_ports"]}
     if not requested:
-        return None, scan, "explicit_upload_port_required"
+        if not eligible:
+            return None, scan, "no_wired_upload_port_found"
+        if len(eligible) > 1:
+            return None, scan, "multiple_wired_ports_require_selection"
+        return next(iter(eligible.values())), scan, None
     normalized = requested.strip().upper()
     if normalized in bluetooth:
         return None, scan, "bluetooth_port_rejected"
     if normalized not in eligible:
         return None, scan, "upload_port_not_currently_enumerated"
+    if len(eligible) > 1 and not allow_multiple:
+        return None, scan, "multiple_wired_ports_require_selection"
     return eligible[normalized], scan, None
+
+
+def _trusted_board_path() -> Path:
+    override = os.environ.get(TRUSTED_BOARD_FILE_ENV)
+    if override:
+        return Path(override).expanduser().resolve()
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    root = Path(local_app_data) if local_app_data else Path.home() / "AppData" / "Local"
+    return root / "StarCoreBridge" / "trusted_board.json"
+
+
+def _read_trusted_board() -> Optional[dict[str, Any]]:
+    try:
+        data = json.loads(_trusted_board_path().read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(data, dict) or not data.get("mac") or not data.get("port"):
+        return None
+    return data
+
+
+def _write_trusted_board(identity: dict[str, Any]) -> bool:
+    path = _trusted_board_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "board": "esp32-starcore",
+        "port": str(identity["port"]).upper(),
+        "mac": str(identity["mac"]).lower(),
+        "verified_at": int(time.time()),
+    }
+    temporary: Optional[str] = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w", encoding="utf-8", delete=False, dir=path.parent,
+            prefix="trusted-board-", suffix=".json.tmp",
+        ) as output:
+            json.dump(payload, output, ensure_ascii=False, indent=2)
+            output.write("\n")
+            temporary = output.name
+        os.replace(temporary, path)
+        return True
+    except OSError:
+        if temporary:
+            try:
+                Path(temporary).unlink(missing_ok=True)
+            except OSError:
+                pass
+        return False
+
+
+def identify_esp32_board(
+    context: dict[str, Any], port: str, timeout: int = 30,
+) -> dict[str, Any]:
+    esptool = context.get("esptool")
+    if not esptool or not Path(esptool).is_file():
+        return {
+            "success": False,
+            "error": "esptool_not_found",
+            "port": port,
+        }
+    execution = _run(
+        [
+            str(esptool), "--chip", "esp32", "--port", str(port),
+            "--baud", "115200", "chip_id",
+        ],
+        timeout=timeout,
+    )
+    raw = "\n".join(
+        item for item in (execution.get("stdout", ""), execution.get("stderr", ""))
+        if item
+    )
+    mac_match = re.search(
+        r"(?i)\bMAC:\s*([0-9a-f]{2}(?::[0-9a-f]{2}){5})\b", raw
+    )
+    if execution.get("returncode") != 0:
+        return {
+            "success": False,
+            "error": "board_identity_probe_failed",
+            "port": port,
+            "execution": execution,
+        }
+    if "esp32" not in raw.lower() or not mac_match:
+        return {
+            "success": False,
+            "error": "connected_device_not_verified_as_esp32",
+            "port": port,
+            "execution": execution,
+        }
+    return {
+        "success": True,
+        "board": "esp32-starcore",
+        "chip": "ESP32",
+        "port": str(port).upper(),
+        "mac": mac_match.group(1).lower(),
+        "execution": execution,
+    }
 
 
 def upload_result(
     context: dict[str, Any], *, build_dir: str, sketch_name: str,
-    port: Optional[str], confirm_upload_to: Optional[str],
+    port: Optional[str] = None, confirm_upload_to: Optional[str] = None,
+    confirm_board_change: bool = False,
     baud: int = DEFAULT_UPLOAD_BAUD, timeout: int = 180,
 ) -> dict[str, Any]:
-    selected, scan, error = _resolve_upload_port(port)
+    selected, scan, error = _resolve_upload_port(
+        port, allow_multiple=bool(confirm_board_change)
+    )
     if error:
         return {"action": "upload", "success": False, "error": error, "upload_executed": False, "port_scan": scan}
-    if not confirm_upload_to:
-        return {"action": "upload", "success": False, "error": "upload_confirmation_required", "upload_executed": False, "port": selected}
-    if confirm_upload_to.strip().upper() != str(selected).upper():
+    if confirm_upload_to and confirm_upload_to.strip().upper() != str(selected).upper():
         return {"action": "upload", "success": False, "error": "upload_confirmation_port_mismatch", "upload_executed": False, "port": selected}
     if not (115_200 <= int(baud) <= 1_500_000):
         return {"action": "upload", "success": False, "error": "unsafe_upload_baud", "upload_executed": False}
@@ -440,6 +546,50 @@ def upload_result(
     if missing:
         return {"action": "upload", "success": False, "error": "compiled_binary_not_found", "missing": missing, "upload_executed": False}
 
+    identity = identify_esp32_board(context, str(selected))
+    if not identity.get("success"):
+        return {
+            "action": "upload", "success": False,
+            "error": identity.get("error", "board_identity_probe_failed"),
+            "upload_executed": False, "port": selected,
+            "board_identity": identity,
+        }
+    trusted = _read_trusted_board()
+    changed_fields: list[str] = []
+    if trusted:
+        if str(trusted.get("port", "")).upper() != str(selected).upper():
+            changed_fields.append("port")
+        if str(trusted.get("mac", "")).lower() != str(identity["mac"]).lower():
+            changed_fields.append("board_identity")
+    if changed_fields and not confirm_board_change:
+        return {
+            "action": "upload", "success": False,
+            "error": "board_change_confirmation_required",
+            "upload_executed": False, "port": selected,
+            "changed_fields": changed_fields,
+            "previous_board": trusted,
+            "current_board": {
+                key: identity[key] for key in ("board", "chip", "port", "mac")
+            },
+            "retry_with": {"port": selected, "confirm_board_change": True},
+        }
+    if not trusted:
+        trust_status = "first_board_registered"
+    elif changed_fields:
+        trust_status = "board_change_confirmed"
+    else:
+        trust_status = "trusted_board_matched"
+    trust_state_saved = _write_trusted_board(identity)
+    if (not trusted or changed_fields) and not trust_state_saved:
+        return {
+            "action": "upload", "success": False,
+            "error": "trusted_board_state_write_failed",
+            "upload_executed": False, "port": selected,
+            "board_identity": {
+                key: identity[key] for key in ("board", "chip", "port", "mac")
+            },
+        }
+
     command = [
         str(context["esptool"]), "--chip", "esp32", "--port", str(selected),
         "--baud", str(int(baud)), "--before", "default_reset", "--after", "hard_reset",
@@ -459,6 +609,12 @@ def upload_result(
         "firmware_written": success,
         "hardware_runtime_verified": False,
         "port": selected,
+        "port_auto_selected": port is None,
+        "board_identity": {
+            key: identity[key] for key in ("board", "chip", "port", "mac")
+        },
+        "trust_status": trust_status,
+        "trust_state_saved": trust_state_saved,
         "baud": int(baud),
         "application_sha256": hashlib.sha256(app_bin.read_bytes()).hexdigest(),
         "execution": execution,
@@ -482,6 +638,7 @@ def compile_upload_result(context: dict[str, Any], request: dict[str, Any]) -> d
         sketch_name=Path(compiled["sketch"]).name,
         port=request.get("port"),
         confirm_upload_to=request.get("confirm_upload_to"),
+        confirm_board_change=bool(request.get("confirm_board_change", False)),
         baud=int(request.get("baud", DEFAULT_UPLOAD_BAUD)),
         timeout=int(request.get("upload_timeout", 180)),
     )
@@ -513,6 +670,7 @@ def execute_request(request: dict[str, Any]) -> dict[str, Any]:
         result = upload_result(
             context, build_dir=request["build_dir"], sketch_name=request["sketch_name"],
             port=request.get("port"), confirm_upload_to=request.get("confirm_upload_to"),
+            confirm_board_change=bool(request.get("confirm_board_change", False)),
             baud=int(request.get("baud", DEFAULT_UPLOAD_BAUD)),
             timeout=int(request.get("timeout", 180)),
         )

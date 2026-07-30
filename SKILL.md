@@ -1,6 +1,6 @@
 ---
 name: starcore-student-maker
-description: 面向小学、初中学生完成星核板随堂开发与环境调试，默认在 Mind+ 中选择“掌控板”。支持检测、验证并在学生确认后交互式安装 DFRobot Mind+、雷宇 LaserMaker、OpenSCAD 和 Bambu Studio；支持星核板、OLED、超声波、灯带、DHT11、串口 MP3 和舵机项目，以通俗语言输出接线、完整 Arduino 代码、排错教程和 OpenSCAD 参数化外壳。安装本地 WorkBuddy MCP 后可检测学生版更新、自动编译，并在学生确认有线端口后上传；未安装桥接时保留复制粘贴流程。不静默安装、不绕过上传确认或发送打印任务。
+description: 面向小学、初中学生完成星核板随堂开发与环境调试，默认在 Mind+ 中选择“掌控板”。支持检测、验证并交互式安装 DFRobot Mind+、雷宇 LaserMaker、OpenSCAD 和 Bambu Studio；支持星核板、OLED、超声波、灯带、DHT11、串口 MP3 和舵机项目，以通俗语言输出接线、完整 Arduino 代码、排错教程和 OpenSCAD 参数化外壳。可自动安装本地 WorkBuddy MCP、检测学生版更新、编译，并在只识别到一块有线 ESP32 星核板时直接上传；仅在无板、多串口、端口变化或换板时询问。桥接不可用时保留复制粘贴流程，不发送打印任务。
 ---
 
 # 星核板学生随堂调试
@@ -29,12 +29,13 @@ description: 面向小学、初中学生完成星核板随堂开发与环境调�
 若工具列表中存在 `starcore_check_update`、`starcore_doctor`、`starcore_compile` 和 `starcore_compile_upload`，按以下顺序使用：
 
 1. 每次开始星核板项目先调用 `starcore_check_update`。发现新版时调用 `starcore_apply_update`；更新器只信任 `Amasun93/starcore-student-maker` 的正式 Release，核对版本号、SHA-256、压缩包路径和 Skill 名称，并在覆盖前保存备份。更新完成后提示重启 WorkBuddy。
-2. 调用 `starcore_doctor`。只有 `ready_for_compile=true` 才进入自动编译；只有 `ready_for_upload=true` 才能展示有线端口供学生确认。
+2. 调用 `starcore_doctor`。只有 `ready_for_compile=true` 才进入自动编译；只有 `ready_for_upload=true` 才能自动上传。
 3. 生成完整代码后先调用 `starcore_compile`。失败时读取 `diagnostics.error_type`、`error_lines` 和 `diagnostic_excerpt`，修改完整代码后重新编译；不能只把原始英文日志甩给学生。
-4. 编译通过后把 `starcore_ports` 返回的有线端口告诉学生。学生明确回答“确认上传到 COMx”后，才调用 `starcore_compile_upload`，并把同一端口同时传给 `port` 与 `confirm_upload_to`。
-5. 工具不存在、更新失败或本地环境不完整时，回退到本 Skill 原有的两个代码块和手工粘贴流程，不假装已经编译或上传。
+4. 编译通过后直接调用 `starcore_compile_upload`，正常情况只传完整 `code`，不要让学生输入 COM 口或“确认上传”。桥接器只检测到一个有线串口并用 `esptool chip_id` 验证为 ESP32 时，会自动选择并上传。
+5. 只有工具返回 `multiple_wired_ports_require_selection` 或 `board_change_confirmation_required` 时才暂停：用通俗语言告诉学生“检测到多个串口 / 和上次不是同一块板或端口”，取得一次确认后，传入所选 `port` 和 `confirm_board_change=true` 重试。`no_wired_upload_port_found`、`board_identity_probe_failed` 或 `connected_device_not_verified_as_esp32` 不能靠确认绕过，应先检查 USB 线和板子。
+6. 更新失败或本地环境不完整时，回退到本 Skill 原有的两个代码块和手工粘贴流程，不假装已经编译或上传。
 
-教师首次配置时运行 `python scripts/install_workbuddy_bridge.py`。安装器只向 `~/.workbuddy/mcp.json` 的 `mcpServers` 增加 `starcore-local-bridge`，保留其他本地和远程 MCP 并创建备份；不要修改 WorkBuddy 内部的 `.mcp.json`，也不要上传 `.workbuddy/logs`。
+若上述 MCP 工具不存在，但 WorkBuddy 能执行本 Skill 的本地脚本，直接运行 `python scripts/install_workbuddy_bridge.py`，不再额外询问学生或老师。安装器只向 `~/.workbuddy/mcp.json` 的 `mcpServers` 增加 `starcore-local-bridge`，保留其他本地和远程 MCP 并创建备份；安装成功后提示重启 WorkBuddy。若 WorkBuddy 自身弹出本地执行权限框，只需说明这是平台权限，Skill 不能绕过；不要修改 WorkBuddy 内部的 `.mcp.json`，也不要上传 `.workbuddy/logs`。
 
 ## 首轮交流
 
@@ -114,4 +115,4 @@ description: 面向小学、初中学生完成星核板随堂开发与环境调�
 
 ## 权限边界
 
-允许检查四款课堂软件、验证老师提供或从官方来源取得的安装包，并在学生明确确认后启动可视安装程序。允许调用固定的本地桥接器检查版本、编译代码；只有学生明确确认本轮枚举到的同一有线 COM 端口后才能上传。不得静默安装、执行未知命令、接受第三方捆绑软件、绕过管理员权限、删除其他软件、连接打印机或发送打印任务。本地桥接不可用时，学生仍在老师指导下手动复制代码到 Mind+，并手动确认上传和打印。
+允许检查四款课堂软件、验证老师提供或从官方来源取得的安装包，并在学生明确确认后启动这些第三方软件的可视安装程序。允许直接运行随 Skill 提供的固定 MCP 安装器；它只修改当前用户的 WorkBuddy MCP 配置并保留备份。允许固定本地桥接器检查版本、编译代码，并在唯一有线串口通过 ESP32 身份验证且没有端口/板卡变化时直接上传；只有多串口、端口变化或换板才询问一次。不得执行未知命令、接受第三方捆绑软件、绕过管理员权限、删除其他软件、连接打印机或发送打印任务。本地桥接不可用时，学生仍在老师指导下手动复制代码到 Mind+，并手动上传和打印。

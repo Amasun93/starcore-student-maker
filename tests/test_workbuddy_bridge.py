@@ -118,6 +118,13 @@ class WorkBuddyMcpTests(unittest.TestCase):
         names = {item["name"] for item in listed["result"]["tools"]}
         self.assertIn("starcore_compile_upload", names)
         self.assertIn("starcore_apply_update", names)
+        upload_tool = next(
+            item for item in listed["result"]["tools"]
+            if item["name"] == "starcore_compile_upload"
+        )
+        self.assertEqual(upload_tool["inputSchema"]["required"], ["code"])
+        self.assertIn("confirm_board_change", upload_tool["inputSchema"]["properties"])
+        self.assertNotIn("confirm_upload_to", upload_tool["inputSchema"]["properties"])
 
     def test_compile_failure_is_returned_to_workbuddy_as_tool_error(self):
         failure = {

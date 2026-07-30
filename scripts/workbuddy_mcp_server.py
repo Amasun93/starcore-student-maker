@@ -14,7 +14,7 @@ import starcore_updater as updater
 
 
 SERVER_NAME = "starcore-local-bridge"
-SERVER_VERSION = "1.5.0"
+SERVER_VERSION = "1.5.1"
 PROTOCOL_VERSION = "2024-11-05"
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -46,15 +46,15 @@ TOOLS = [
     },
     {
         "name": "starcore_compile_upload",
-        "description": "编译并上传完整代码。调用前必须把有线端口展示给学生并取得确认；port 与 confirm_upload_to 必须相同。编译失败时根据 diagnostics 修改代码后重试。",
+        "description": "编译并上传完整代码。只有一个有线 ESP32 时自动识别并直接上传，不需要端口确认；出现多个有线端口、端口变化或换板时才根据结构化错误询问，并用 confirm_board_change 重试。编译失败时根据 diagnostics 修改代码后重试。",
         "inputSchema": {
             "type": "object",
-            "required": ["code", "port", "confirm_upload_to"],
+            "required": ["code"],
             "properties": {
                 "code": {"type": "string"},
                 "project_name": {"type": "string", "default": "student-project"},
-                "port": {"type": "string", "pattern": "^COM[0-9]+$"},
-                "confirm_upload_to": {"type": "string", "pattern": "^COM[0-9]+$"},
+                "port": {"type": "string", "pattern": "^COM[0-9]+$", "description": "仅在检测到多个有线端口或处理异常时指定"},
+                "confirm_board_change": {"type": "boolean", "default": False, "description": "仅在学生确认端口变化、换板或多串口选择后设为 true"},
                 "baud": {"type": "integer", "minimum": 115200, "maximum": 1500000, "default": 1500000},
                 "timeout": {"type": "integer", "minimum": 30, "maximum": 900, "default": 600},
             },
@@ -109,7 +109,7 @@ def _tool_result(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             "code": arguments.get("code"),
             "project_name": arguments.get("project_name", "student-project"),
             "port": arguments.get("port"),
-            "confirm_upload_to": arguments.get("confirm_upload_to"),
+            "confirm_board_change": arguments.get("confirm_board_change", False),
             "baud": arguments.get("baud", 1_500_000),
             "timeout": arguments.get("timeout", 600),
         })
@@ -145,7 +145,8 @@ def handle(request: dict[str, Any], startup_status: dict[str, Any]) -> dict[str,
             "instructions": (
                 "默认板型为星核板，Mind+ 选择掌控板。先调用 starcore_check_update，"
                 "再调用 starcore_doctor。编译失败时读取 diagnostics，修改完整代码后重试；"
-                "真实上传前必须向学生显示端口并确认。startup_update="
+                "只有一个有线 ESP32 时直接编译上传，不要索要端口确认；仅在多串口、"
+                "端口变化或板卡身份变化时询问并用 confirm_board_change 重试。startup_update="
                 + json.dumps(startup_status, ensure_ascii=False)
             ),
         }

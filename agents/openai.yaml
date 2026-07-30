@@ -1,10 +1,10 @@
 interface:
   display_name: "星核板学生随堂调试"
   short_description: "生成接线、完整程序、自动编译上传和参数化外壳"
-  default_prompt: "使用 $starcore-student-maker，把我的创意变成接线、完整代码和参数化外壳；若本地星核板桥接可用，先检查更新并自动编译，在我确认端口后上传。"
+  default_prompt: "使用 $starcore-student-maker，把我的创意变成接线、完整代码和参数化外壳；自动安装或使用本地星核板桥接，先检查更新并自动编译，唯一有线星核板直接上传，只有异常时再问我。"
 dependencies:
   tools:
     - type: "mcp"
       value: "starcore-local-bridge"
-      description: "Mind+ V1.8.1 本地编译、确认后上传和学生版更新"
+      description: "Mind+ V1.8.1 本地编译、唯一星核板自动上传和学生版更新"
       transport: "stdio"
