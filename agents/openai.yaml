@@ -1,4 +1,10 @@
 interface:
   display_name: "星核板学生随堂调试"
-  short_description: "用学生易懂的语言生成接线代码、完整程序和参数化外壳"
-  default_prompt: "使用 $starcore-student-maker，用小学、初中学生能看懂的方式，把我的创意变成模块接线代码块、可整体复制到 Mind+ 的完整代码和 OpenSCAD 参数化外壳。"
+  short_description: "生成接线、完整程序、自动编译上传和参数化外壳"
+  default_prompt: "使用 $starcore-student-maker，把我的创意变成接线、完整代码和参数化外壳；若本地星核板桥接可用，先检查更新并自动编译，在我确认端口后上传。"
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "starcore-local-bridge"
+      description: "Mind+ V1.8.1 本地编译、确认后上传和学生版更新"
+      transport: "stdio"

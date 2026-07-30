@@ -1,6 +1,6 @@
 ---
 name: starcore-student-maker
-description: 面向小学、初中学生完成星核板随堂开发与环境调试，默认在 Mind+ 中选择“掌控板”。支持检测、验证并在学生确认后交互式安装 DFRobot Mind+、雷宇 LaserMaker、OpenSCAD 和 Bambu Studio；支持星核板、OLED、超声波、灯带、DHT11、串口 MP3 和舵机项目，以通俗语言输出模块接线代码块、可整体复制到 Mind+ 的完整 Arduino 代码、排错教程和 OpenSCAD 参数化外壳。学生提出安装软件、配置课堂环境、星核板编程、接线、传感器、音频播放、盒体或切片时使用。不静默安装、不自动上传固件或发送打印任务。
+description: 面向小学、初中学生完成星核板随堂开发与环境调试，默认在 Mind+ 中选择“掌控板”。支持检测、验证并在学生确认后交互式安装 DFRobot Mind+、雷宇 LaserMaker、OpenSCAD 和 Bambu Studio；支持星核板、OLED、超声波、灯带、DHT11、串口 MP3 和舵机项目，以通俗语言输出接线、完整 Arduino 代码、排错教程和 OpenSCAD 参数化外壳。安装本地 WorkBuddy MCP 后可检测学生版更新、自动编译，并在学生确认有线端口后上传；未安装桥接时保留复制粘贴流程。不静默安装、不绕过上传确认或发送打印任务。
 ---
 
 # 星核板学生随堂调试
@@ -23,6 +23,18 @@ description: 面向小学、初中学生完成星核板随堂开发与环境调�
 6. 安装完成后重新执行 `check`，再做文档中的最小启动测试。严格区分“已下载”“已验证”“安装程序已启动”“已安装”“已通过启动测试”。
 
 若当前 WorkBuddy 无本机脚本或桌面控制能力，改为逐步指导学生点击，不声称已替学生安装。
+
+## WorkBuddy 本地桥接与更新
+
+若工具列表中存在 `starcore_check_update`、`starcore_doctor`、`starcore_compile` 和 `starcore_compile_upload`，按以下顺序使用：
+
+1. 每次开始星核板项目先调用 `starcore_check_update`。发现新版时调用 `starcore_apply_update`；更新器只信任 `Amasun93/starcore-student-maker` 的正式 Release，核对版本号、SHA-256、压缩包路径和 Skill 名称，并在覆盖前保存备份。更新完成后提示重启 WorkBuddy。
+2. 调用 `starcore_doctor`。只有 `ready_for_compile=true` 才进入自动编译；只有 `ready_for_upload=true` 才能展示有线端口供学生确认。
+3. 生成完整代码后先调用 `starcore_compile`。失败时读取 `diagnostics.error_type`、`error_lines` 和 `diagnostic_excerpt`，修改完整代码后重新编译；不能只把原始英文日志甩给学生。
+4. 编译通过后把 `starcore_ports` 返回的有线端口告诉学生。学生明确回答“确认上传到 COMx”后，才调用 `starcore_compile_upload`，并把同一端口同时传给 `port` 与 `confirm_upload_to`。
+5. 工具不存在、更新失败或本地环境不完整时，回退到本 Skill 原有的两个代码块和手工粘贴流程，不假装已经编译或上传。
+
+教师首次配置时运行 `python scripts/install_workbuddy_bridge.py`。安装器只向 `~/.workbuddy/mcp.json` 的 `mcpServers` 增加 `starcore-local-bridge`，保留其他本地和远程 MCP 并创建备份；不要修改 WorkBuddy 内部的 `.mcp.json`，也不要上传 `.workbuddy/logs`。
 
 ## 首轮交流
 
@@ -54,7 +66,7 @@ description: 面向小学、初中学生完成星核板随堂开发与环境调�
 4. 生成代码前先读 [mindplus-graphical-baseline.md](references/mindplus-graphical-baseline.md)，按 Mind+ 图形化 C++ 生成器和本机头文件核对 API；再读 [code-patterns.md](references/code-patterns.md) 组合已验证模式。不得凭其他 Arduino 库或 MicroPython 经验猜方法名。
    OLED/WS2812 项目必须遵守其中的 Mind+ 单头文件规则：使用 `MPython.h` 暴露的全局 `display` 和 NeoPixel 类型，不生成 U8g2，不重复包含 SSD1306/NeoPixel 头文件。
 5. 生成代码前读取 `assets/mindplus_extension_dependencies.json`，把代码中的每个额外头文件转换为学生需要在 Mind+ 前端添加的扩展。第一个 `text` 块必须先写“Mind+ 扩展准备”；出现 `No such file or directory` 时说明“缺少扩展库”，不能让学生去网上手工搬库，也不能临时换成未经验证的库。
-6. 按 [student-output.md](references/student-output.md) 在任务结果目录生成：
+6. 按 [student-output.md](references/student-output.md) 在任务结果目录生成；本地桥接可用时还要先完成编译闭环：
    - `<项目名>/main.ino`
    - `<项目名>/接线与操作.md`
    - 需要外壳时再生成 `<项目名>/enclosure.scad`
@@ -102,4 +114,4 @@ description: 面向小学、初中学生完成星核板随堂开发与环境调�
 
 ## 权限边界
 
-允许检查四款课堂软件、验证老师提供或从官方来源取得的安装包，并在学生明确确认后启动可视安装程序。不得静默安装、执行未知命令、接受第三方捆绑软件、绕过管理员权限或删除其他软件。不要执行串口上传、连接打印机或发送打印任务。学生仍应在老师指导下手动复制代码到 Mind+，并手动确认最终上传和打印。
+允许检查四款课堂软件、验证老师提供或从官方来源取得的安装包，并在学生明确确认后启动可视安装程序。允许调用固定的本地桥接器检查版本、编译代码；只有学生明确确认本轮枚举到的同一有线 COM 端口后才能上传。不得静默安装、执行未知命令、接受第三方捆绑软件、绕过管理员权限、删除其他软件、连接打印机或发送打印任务。本地桥接不可用时，学生仍在老师指导下手动复制代码到 Mind+，并手动确认上传和打印。
