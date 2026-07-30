@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "units": "mm",
+  "scope": "student_classroom_mechanical_subset",
+  "source": "teacher starcore-project-maker/assets/hardware/mechanical_profiles.json",
+  "source_hashes": {"starcore-gallery-v3-dxf":"7f55d53b9bd49ba6675d1452d4dbaf3cb24a2192bee4332c19ba604a3002d766"},
+  "profiles": [
+    {"id":"IDMC-0001","name":"星核板","outline":{"width":90.021,"depth":61.511,"status":"verified"},"mounting":{"count":4,"pattern_x":80,"pattern_y":42,"centers":[[-40,-21],[40,-21],[40,21],[-40,21]],"pcb_hole_diameter":4.25},"default_mount_surface":"base","panel_features":[],"source_ids":["starcore-v4.2.2-mechanical"],"physical_fit_verified":false},
+    {"id":"IDMD-0002","name":"串口MP3播放","outline":{"width":55.021,"depth":30.021,"status":"verified"},"mounting":{"count":4,"pattern_x":45,"pattern_y":20,"centers":[[-22.5,-10],[22.5,-10],[22.5,10],[-22.5,10]],"nominal_dxf_hole_diameter":3.0},"default_mount_surface":"lid","panel_features":[{"id":"speaker_opening","shape":"round","center":[0,0],"diameter":23,"status":"verified"}],"required_keepouts":["speaker cone","audio connector","cable bend"],"source_ids":["module-catalog-v1.2","starcore-gallery-v3-dxf"],"physical_fit_verified":false},
+    {"id":"IDMD-0021","name":"OLED1.3寸","outline":{"width":55.283,"depth":30.255,"status":"verified"},"mounting":{"count":4,"pattern_x":45,"pattern_y":20,"centers":[[-22.5,-10],[22.5,-10],[22.5,10],[-22.5,10]],"nominal_dxf_hole_diameter":3.0},"default_mount_surface":"lid","panel_features":[{"id":"display_window","shape":"rect","center":[0,0],"size":[37,25],"status":"verified"}],"required_keepouts":["I2C plug","cable bend","display height"],"source_ids":["module-catalog-v1.2","starcore-gallery-v3-dxf"],"physical_fit_verified":false},
+    {"id":"IDMS-0008","name":"温湿度传感器","outline":{"width":30,"depth":30,"status":"verified"},"mounting":{"count":4,"pattern_x":20,"pattern_y":20,"centers":[[-10,-10],[10,-10],[10,10],[-10,10]],"nominal_dxf_hole_diameter":3.0},"default_mount_surface":"lid","panel_features":[{"id":"sensor_window","shape":"rect","center":[0,0.239],"size":[17,14],"status":"verified"}],"required_keepouts":["free airflow"],"source_ids":["module-catalog-v1.2","starcore-gallery-v3-dxf"],"physical_fit_verified":false},
+    {"id":"IDMS-0009","name":"超声波测距传感器","outline":{"width":55.021,"depth":30.021,"status":"verified"},"mounting":{"count":4,"pattern_x":45,"pattern_y":20,"centers":[[-22.5,-10],[22.5,-10],[22.5,10],[-22.5,10]],"nominal_dxf_hole_diameter":3.0},"default_mount_surface":"lid","panel_features":[{"id":"ultrasonic_transducers","shape":"dual_round","center":[0,0],"diameter":15.8,"center_spacing":25.525,"status":"verified"}],"required_keepouts":["transducer height","connector","cable bend"],"source_ids":["module-catalog-v1.2","starcore-gallery-v3-dxf","wiring-ppt-v2"],"physical_fit_verified":false},
+    {"id":"IDMM-0007","name":"串口舵机驱动","outline":{"width":55,"depth":30,"status":"partial"},"mounting":{"count":4,"pattern_x":45,"pattern_y":20,"centers":[[-22.5,-10],[22.5,-10],[22.5,10],[-22.5,10]]},"default_mount_surface":"base","panel_features":[],"source_ids":["module-catalog-v1.2"],"physical_fit_verified":false}
+  ],
+  "unprofiled_classroom_parts": [
+    {"name":"三线 WS2812 灯带","reason":"柔性灯带无统一四孔板形；按实际灯带宽度和出线方向建槽"},
+    {"name":"普通三线 PWM 舵机","reason":"舵机型号和耳位尺寸未固定；必须按实物或厂商图纸建模"}
+  ]
+}

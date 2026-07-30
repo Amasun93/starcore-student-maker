@@ -28,14 +28,15 @@
 | P9 | 25 | 数字、ADC、DAC、PWM | 普通 PWM 舵机 |
 | P13 | 18 | 数字、PWM | 通用输出 |
 | P14 | 19 | 数字、PWM、SPI MISO | 通用信号；DHT11 仅排障备选 |
-| P15 | 21 | 数字、PWM | 通用输出 |
+| P15 | 21 | 数字、PWM | MP3 主控 RX，接模块 TXD |
+| P16 | 5 | 数字、PWM、启动相关 | MP3 主控 TX，接模块 RXD；按验证接法使用 |
 | P19 | 22 | 板内 I²C SCL | 使用任一 I²C 接口时保留 |
 | P20 | 23 | 板内 I²C SDA | 使用任一 I²C 接口时保留 |
 | P23 | 27 | 数字、ADC、触摸 | 串口 TX 推荐 |
 | P26 / H | 13 | 数字、ADC、触摸 | 超声波 TRIG；C++ 使用 `P_H` |
 | P27 / O | 15 | 数字、ADC、触摸、启动相关 | 超声波 ECHO；C++ 使用 `P_O` |
 
-P2、P3 只能输入。P4、P5、P6、P7、P10、P11 有板载用途，学生项目默认不占用；P16、P25、P27、P28 与启动状态相关，课堂默认避开，但 IDMS-0009 的已验证标准接法按星核板专用 O 口使用 P27/P_O，课前要确认模块不会在上电时强拉该口。
+P2、P3 只能输入。P4、P5、P6、P7、P10、P11 有板载用途，学生项目默认不占用；P16、P25、P27、P28 与启动状态相关，课堂默认避开。两个已验证例外是：IDMD-0002 MP3 使用 P15/P16 串口，IDMS-0009 超声波按星核板专用 O 口使用 P27/P_O；课前要确认模块不会在上电时强拉这些口。
 
 ## 推荐组合分配
 
@@ -46,6 +47,7 @@ P2、P3 只能输入。P4、P5、P6、P7、P10、P11 有板载用途，学生项
 | DHT11 | SIG=P0，3.3V 供电 |
 | WS2812 灯带 | DATA=P8 |
 | 普通 PWM 舵机 | SIG=P9 |
+| 串口 MP3 | 模块 TXD→P15/RX，模块 RXD→P16/TX |
 | 串口舵机驱动 | 模块 TXD→P26/RX，模块 RXD→P23/TX |
 
 多模块项目可以调整，但必须先列冲突表。不要同时把同一引脚分给两个输出。
@@ -54,7 +56,7 @@ P2、P3 只能输入。P4、P5、P6、P7、P10、P11 有板载用途，学生项
 
 1. 打开 Mind+ V1.8.1 RC3.0，切换到上传模式。
 2. 在扩展中添加“掌控板”。
-3. 按项目添加模块扩展；超声波搜索 Ultrasonic Sensor，DHT11 搜索 DHT11/22 Temperature and Humidity Sensor，普通舵机搜索 Micro Servo。
+3. 按项目添加模块扩展；超声波搜索 Ultrasonic Sensor，DHT11 搜索 DHT11/22 Temperature and Humidity Sensor，普通舵机搜索 Micro Servo，MP3 搜索 Serial MP3 module。
 4. 打开 Arduino C/C++ 编辑器，粘贴完整 `main.ino`。
 5. 用 USB 数据线连接星核板。
 6. 选择刚出现的有线串口，不选蓝牙串口。

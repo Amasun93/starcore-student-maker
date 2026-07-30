@@ -14,6 +14,10 @@
     "DFRobot_Servo.h": {
       "extension_id": "steer",
       "ui_name": "Micro Servo"
+    },
+    "DFRobot_SerialMp3.h": {
+      "extension_id": "serialMp3",
+      "ui_name": "Serial MP3 module"
     }
   },
   "board_bundled": [

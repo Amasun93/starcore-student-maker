@@ -1,6 +1,6 @@
 ---
 name: starcore-student-maker
-description: 面向小学、初中学生完成星核板随堂开发与环境调试，默认在 Mind+ 中选择“掌控板”。支持检测、验证并在学生确认后交互式安装 DFRobot Mind+、雷宇 LaserMaker、OpenSCAD 和 Bambu Studio；支持星核板、OLED、超声波、灯带、DHT11 和舵机项目，以通俗语言输出模块接线代码块、可整体复制到 Mind+ 的完整 Arduino 代码、排错教程和 OpenSCAD 参数化外壳。学生提出安装软件、配置课堂环境、星核板编程、接线、传感器、盒体或切片时使用。不静默安装、不自动上传固件或发送打印任务。
+description: 面向小学、初中学生完成星核板随堂开发与环境调试，默认在 Mind+ 中选择“掌控板”。支持检测、验证并在学生确认后交互式安装 DFRobot Mind+、雷宇 LaserMaker、OpenSCAD 和 Bambu Studio；支持星核板、OLED、超声波、灯带、DHT11、串口 MP3 和舵机项目，以通俗语言输出模块接线代码块、可整体复制到 Mind+ 的完整 Arduino 代码、排错教程和 OpenSCAD 参数化外壳。学生提出安装软件、配置课堂环境、星核板编程、接线、传感器、音频播放、盒体或切片时使用。不静默安装、不自动上传固件或发送打印任务。
 ---
 
 # 星核板学生随堂调试
@@ -29,7 +29,7 @@ description: 面向小学、初中学生完成星核板随堂开发与环境调�
 只询问会改变方案的内容，最多 3 个问题：
 
 1. 想实现什么效果，手上有哪些模块？不记得编号时接受名称或照片。
-2. 说“灯带”但类型不明时，确认是否为三线 WS2812；说“舵机”时，确认是三线普通 PWM 舵机，还是连接 IDMM-0007 的串口舵机。
+2. 说“灯带”但类型不明时，确认是否为三线 WS2812；说“舵机”时确认类型；使用 MP3 时确认要播放第几首，以及模块中是否已经放入音频。
 3. 需要外壳时，确认必须露出的屏幕、探头、插头和运动部件；未给尺寸时采用安全默认值并标注待实测。
 
 若学生无法确认灯带或舵机类型，不要猜协议：先给辨认方法和需要拍清楚的丝印/接口。
@@ -40,6 +40,7 @@ description: 面向小学、初中学生完成星核板随堂开发与环境调�
 - 显示：IDMD-0021 OLED 1.3 寸。
 - 传感器：IDMS-0008 DHT11、IDMS-0009 超声波。
 - 灯光：三线 WS2812/WS2812B 灯带；必要时兼容 IDMD-0001 共阳 RGB 灯模块。
+- 音频：IDMD-0002 串口 MP3 播放模块，JQ8400-FL，9600 8N1。
 - 舵机：普通三线 PWM 舵机；IDMM-0007 串口舵机驱动只在取得所配舵机协议后生成控制命令。
 - 建模：规则盒体、底板、上盖/面板、安装柱、规则开孔、侧壁接口和项目名称。
 
@@ -64,16 +65,17 @@ description: 面向小学、初中学生完成星核板随堂开发与环境调�
 
 ## 参数化外壳工作流
 
-1. 先读 [modeling.md](references/modeling.md)。
+1. 先读 [modeling.md](references/modeling.md)，再读 `assets/mechanical_profiles.json`。生成模块面板时同时读取 `assets/starcore_module_interfaces.scad`。
 2. 为项目建立 JSON 参数，然后必须用 `scripts/generate_student_enclosure.py --config <参数.json> --output <项目>/enclosure.scad` 从 [starcore_student_enclosure.scad](assets/starcore_student_enclosure.scad) 生成。若当前环境没有文件写权限，必须完整读取模板，逐字保留模板主体，只替换允许的顶部参数，并仍在回复中提供完整 `scad`；不能只给 JSON 和命令。模板可以表达的规则盒体禁止从零重写，不得自行重写 `rounded_prism`、`base`、`lid` 或安装柱模块。
 3. 代码必须自包含，不引用学生电脑上不存在的 DXF、STEP、STL 或字体文件。
 4. 保留 `part="base"`、`part="lid"`、`part="assembled"`、`part="fit_check"` 和 `part="hole_check"` 输出模式。
    另保留 `part="lid_print"` 的免支撑朝向和 `part="tolerance_coupon"` 的PETG孔径校准片。
 5. 星核板四孔必须保持 80×42 mm、PCB 孔 Ø4.25 mm；蓝色定位件预览最大外径 Ø5.56 mm。不要把 PCB 孔、定位件内孔和打印底孔混成一个尺寸。
-6. 默认 X1C、0.4 mm、Generic PETG；孔槽和上盖插合使用 PETG 公差起点，并明确实物打印前需校准。
-7. 学生版只生成电子模块规则盒体。舵机支架、门板、铰链、连杆和运动机构未取得实测尺寸时，不得假装已建模完成；只保留线束/轴避让并列出待实测项。
-8. 输出或保存 `scad` 前检查它仍包含四个模板签名：`starcore_fastener_status`、`function rects_overlap`、`starcore_locator_preview`、`part == "tolerance_coupon"`。缺少任意一项就说明 AI 重写了模板，必须丢弃并重新用生成器制作。
-9. 交付前必须运行 OpenSCAD 布局检查；星核板或模块包络重叠、越出内腔时先移动模块或扩大盒体。OpenSCAD 2021 可能在断言失败时仍返回退出码 0，因此还必须检查控制台没有 `ERROR: Assertion` 且顶层对象非空。布局检查失败的代码不得交给学生。
+6. MP3、OLED、DHT11 与超声波默认使用 `lid` 面板安装。工作开口必须和同一模块的四个固定孔一起生成：MP3 使用 Ø23 mm 扬声器开口＋45×20 四孔；OLED 使用 37×25 mm 窗口＋45×20 四孔；DHT11 使用 17×14 mm 窗口（Y=+0.239 mm）＋20×20 四孔；超声波使用双 Ø15.8 mm、中心距 25.525 mm＋45×20 四孔。以上为 1:1 DXF 名义值，打印时仍使用 PETG 校准公差。
+7. 默认 X1C、0.4 mm、Generic PETG；孔槽和上盖插合使用 PETG 公差起点，并明确实物打印前需校准。
+8. 学生版只生成电子模块规则盒体。舵机支架、门板、铰链、连杆和运动机构未取得实测尺寸时，不得假装已建模完成；只保留线束/轴避让并列出待实测项。
+9. 输出或保存 `scad` 前检查它仍包含四个模板签名：`starcore_fastener_status`、`function rects_overlap`、`starcore_locator_preview`、`part == "tolerance_coupon"`。缺少任意一项就说明 AI 重写了模板，必须丢弃并重新用生成器制作。
+10. 交付前必须运行 OpenSCAD 布局检查；星核板或模块包络重叠、越出内腔时先移动模块或扩大盒体。OpenSCAD 2021 可能在断言失败时仍返回退出码 0，因此还必须检查控制台没有 `ERROR: Assertion` 且顶层对象非空。布局检查失败的代码不得交给学生。
 
 ## 交付前检查
 
@@ -85,6 +87,7 @@ description: 面向小学、初中学生完成星核板随堂开发与环境调�
 - 接线代码块已提示断电接线和请老师检查；需要外壳时也已给出完整 `scad` 代码块。
 - 5V 信号不直接进入 ESP32；舵机和较长灯带不用星核板 3.3V 供动力电。
 - UART 的 TX/RX 交叉，所有外部电源与星核板共地。
+- MP3 使用 `DFRobot_SerialMp3`、P15/P16 和 `Serial MP3 module` 扩展；命令只在初始化或事件发生时发送，不能在 `loop()` 中反复播放。
 - DHT11 间隔至少 2 秒，超声波间隔至少 70 ms。
 - 当前 Mind+ DHT 库每个 getter 都会触发读取；温度和湿度必须每 2500ms 交替调用，不能在同一节拍连续调用两个 getter。
 - IDMS-0008 默认接 P0 并使用 3.3V；P14 只作为排障备选。DHT 通信失败初始值为 0，不用 `isnan()` 判断。

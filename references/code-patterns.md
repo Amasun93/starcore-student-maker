@@ -108,6 +108,26 @@ void loop() {
 
 标准接线为 TRIG→H、ECHO→O；图形化扩展和历史工程都使用 `DFRobot_URM10`，不要改回手写 `pulseIn()`。当前库超时返回 0。模块若以 5V 供电，ECHO 必须先确认不超过 3.3V；必要时加分压或电平转换。
 
+## 串口 MP3（IDMD-0002）
+
+```cpp
+#include <MPython.h>
+#include <DFRobot_SerialMp3.h>
+
+DFRobot_SerialMp3 serialMp3;
+
+void setup() {
+  // 模块 TXD 接 P15（主控 RX），模块 RXD 接 P16（主控 TX）。
+  serialMp3.begin(&Serial1, P15, P16);
+  serialMp3.volume(30);  // Mind+ 参数范围 0～100
+  serialMp3.playList(1);
+}
+
+void loop() {}
+```
+
+先在 Mind+ 扩展页面添加 `Serial MP3 module`。`playList()` 的课堂曲目编号使用 1～255。播放、暂停、下一首和音量命令只在状态变化或按钮事件中发送，不要在每轮 `loop()` 重复发送。代码没有报错但无声音时，先确认模块存储中存在第 1 首可播放音频、扬声器连接和 5V 供电。该模式已在完整版中使用 Mind+ V1.8.1 RC3.0 随附库和掌控板目标编译通过。
+
 ## 三线 WS2812 灯带
 
 ```cpp

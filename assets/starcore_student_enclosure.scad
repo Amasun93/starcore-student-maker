@@ -28,6 +28,7 @@ module_mount_hole_mode = "self_tap"; // [self_tap,clearance,custom]
 m3_self_tap_pilot_diameter = 2.80;
 m3_free_clearance_diameter = 3.60;
 custom_mount_hole_diameter = 3.20;
+module_lid_through_diameter = 3.60;
 
 /* [星核板安装] */
 starcore_mount = true;
@@ -54,6 +55,7 @@ fit_check_explode_height = 8;
 
 /* [模块安装柱 1] */
 module1_type = "long"; // [none,small,long,custom]
+module1_mount_surface = "lid"; // [base,lid]
 module1_x = -32;
 module1_y = -36;
 module1_rotation = 0;
@@ -64,6 +66,7 @@ module1_depth = 30;
 
 /* [模块安装柱 2] */
 module2_type = "small"; // [none,small,long,custom]
+module2_mount_surface = "lid"; // [base,lid]
 module2_x = 30;
 module2_y = -36;
 module2_rotation = 0;
@@ -74,6 +77,7 @@ module2_depth = 30;
 
 /* [模块安装柱 3] */
 module3_type = "none"; // [none,small,long,custom]
+module3_mount_surface = "base"; // [base,lid]
 module3_x = 48;
 module3_y = -38;
 module3_rotation = 0;
@@ -84,6 +88,7 @@ module3_depth = 30;
 
 /* [模块安装柱 4] */
 module4_type = "none"; // [none,small,long,custom]
+module4_mount_surface = "base"; // [base,lid]
 module4_x = 0;
 module4_y = 0;
 module4_rotation = 0;
@@ -97,26 +102,26 @@ opening1_type = "rect"; // [none,round,rect,slot]
 opening1_x = -32;
 opening1_y = -36;
 opening1_rotation = 0;
-opening1_width = 38;
-opening1_depth = 18;
+opening1_width = 37;
+opening1_depth = 25;
 opening1_clearance_per_side = -1; // -1 使用全局每侧公差
 
 /* [顶盖开孔 2] */
 opening2_type = "round"; // [none,round,rect,slot]
-opening2_x = 30;
+opening2_x = 17.2375; // 超声波左探头：模块中心 30 - 25.525/2
 opening2_y = -36;
 opening2_rotation = 0;
-opening2_width = 18;
-opening2_depth = 18;
+opening2_width = 15.8;
+opening2_depth = 15.8;
 opening2_clearance_per_side = -1;
 
 /* [顶盖开孔 3] */
-opening3_type = "none"; // [none,round,rect,slot]
-opening3_x = 48;
-opening3_y = -38;
+opening3_type = "round"; // [none,round,rect,slot]
+opening3_x = 42.7625; // 超声波右探头：模块中心 30 + 25.525/2
+opening3_y = -36;
 opening3_rotation = 0;
-opening3_width = 18;
-opening3_depth = 18;
+opening3_width = 15.8;
+opening3_depth = 15.8;
 opening3_clearance_per_side = -1;
 
 /* [顶盖开孔 4] */
@@ -293,14 +298,24 @@ module starcore_posts() {
                  starcore_standoff_height);
 }
 
-module module_pattern(kind, cx, cy, rotation, custom_px, custom_py) {
-    if (kind != "none") {
+module module_pattern(surface, kind, cx, cy, rotation, custom_px, custom_py) {
+    if (surface == "base" && kind != "none") {
         px = custom_px;
         py = custom_py;
         translate([cx,cy,floor_thickness]) rotate([0,0,rotation])
             for (x=[-px/2,px/2], y=[-py/2,py/2])
                 translate([x,y,0]) post(7, mount_pilot_diameter(), 5);
     }
+}
+
+module module_lid_mount_holes(surface, kind, cx, cy, rotation, pitch_x, pitch_y) {
+    if (surface == "lid" && kind != "none")
+        translate([cx,cy,(lid_thickness-lid_lip_height)/2]) rotate([0,0,rotation])
+            for (x=[-pitch_x/2,pitch_x/2], y=[-pitch_y/2,pitch_y/2])
+                translate([x,y,0])
+                    cylinder(d=module_lid_through_diameter,
+                             h=lid_thickness+lid_lip_height+2*epsilon,
+                             center=true);
 }
 
 module case_fastener_positions(z=0) {
@@ -344,10 +359,10 @@ module base_raw() {
                               max(corner_radius-wall,0.5));
         }
         starcore_posts();
-        module_pattern(module1_type,module1_x,module1_y,module1_rotation,module1_pitch_x,module1_pitch_y);
-        module_pattern(module2_type,module2_x,module2_y,module2_rotation,module2_pitch_x,module2_pitch_y);
-        module_pattern(module3_type,module3_x,module3_y,module3_rotation,module3_pitch_x,module3_pitch_y);
-        module_pattern(module4_type,module4_x,module4_y,module4_rotation,module4_pitch_x,module4_pitch_y);
+        module_pattern(module1_mount_surface,module1_type,module1_x,module1_y,module1_rotation,module1_pitch_x,module1_pitch_y);
+        module_pattern(module2_mount_surface,module2_type,module2_x,module2_y,module2_rotation,module2_pitch_x,module2_pitch_y);
+        module_pattern(module3_mount_surface,module3_type,module3_x,module3_y,module3_rotation,module3_pitch_x,module3_pitch_y);
+        module_pattern(module4_mount_surface,module4_type,module4_x,module4_y,module4_rotation,module4_pitch_x,module4_pitch_y);
         case_posts();
     }
 }
@@ -419,6 +434,10 @@ module lid() {
         lid_opening(opening2_type,opening2_x,opening2_y,opening2_rotation,opening2_width,opening2_depth,opening2_clearance_per_side);
         lid_opening(opening3_type,opening3_x,opening3_y,opening3_rotation,opening3_width,opening3_depth,opening3_clearance_per_side);
         lid_opening(opening4_type,opening4_x,opening4_y,opening4_rotation,opening4_width,opening4_depth,opening4_clearance_per_side);
+        module_lid_mount_holes(module1_mount_surface,module1_type,module1_x,module1_y,module1_rotation,module1_pitch_x,module1_pitch_y);
+        module_lid_mount_holes(module2_mount_surface,module2_type,module2_x,module2_y,module2_rotation,module2_pitch_x,module2_pitch_y);
+        module_lid_mount_holes(module3_mount_surface,module3_type,module3_x,module3_y,module3_rotation,module3_pitch_x,module3_pitch_y);
+        module_lid_mount_holes(module4_mount_surface,module4_type,module4_x,module4_y,module4_rotation,module4_pitch_x,module4_pitch_y);
         lid_fastener_cuts();
         if (text_mode == "engrave" && project_name != "")
             translate([0,0,lid_thickness-text_depth]) project_text(text_depth+epsilon);

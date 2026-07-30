@@ -53,6 +53,7 @@ class WiringOutputContractTest(unittest.TestCase):
         self.assertEqual(headers["DFRobot_URM10.h"]["extension_id"], "sen0001")
         self.assertEqual(headers["DFRobot_DHT.h"]["extension_id"], "dhtTHSensor")
         self.assertEqual(headers["DFRobot_Servo.h"]["extension_id"], "steer")
+        self.assertEqual(headers["DFRobot_SerialMp3.h"]["extension_id"], "serialMp3")
 
 
 if __name__ == "__main__":

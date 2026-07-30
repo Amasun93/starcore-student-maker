@@ -21,7 +21,8 @@ ALLOWED_PARAMETERS = {
     "lid_lip_height", "lid_lip_wall", "fit_clearance_per_side",
     "opening_clearance_per_side", "module_mount_hole_mode",
     "m3_self_tap_pilot_diameter", "m3_free_clearance_diameter",
-    "custom_mount_hole_diameter", "starcore_mount", "starcore_x",
+    "custom_mount_hole_diameter", "module_lid_through_diameter",
+    "starcore_mount", "starcore_x",
     "starcore_y", "starcore_rotation", "project_name", "text_mode",
     "text_x", "text_y", "text_rotation", "text_size", "text_depth",
     "text_font", "case_fasteners", "case_fastener_inset_x",
@@ -32,7 +33,8 @@ ALLOWED_PARAMETERS = {
 for index in range(1, 5):
     ALLOWED_PARAMETERS.update(
         {
-            f"module{index}_type", f"module{index}_x", f"module{index}_y",
+            f"module{index}_type", f"module{index}_mount_surface",
+            f"module{index}_x", f"module{index}_y",
             f"module{index}_rotation", f"module{index}_pitch_x",
             f"module{index}_pitch_y", f"module{index}_width",
             f"module{index}_depth", f"opening{index}_type",

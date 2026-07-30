@@ -11,6 +11,7 @@
 | `DFRobot_URM10.h` | Ultrasonic Sensor | `sen0001` |
 | `DFRobot_DHT.h` | DHT11/22 Temperature and Humidity Sensor | `dhtTHSensor` |
 | `DFRobot_Servo.h` | Micro Servo | `steer` |
+| `DFRobot_SerialMp3.h` | Serial MP3 module | `serialMp3` |
 
 OLED 与 WS2812 使用“掌控板”随附的 `MPython.h`。出现 `No such file or directory` 时先补加对应扩展；不要让学生到网上手工搬 Arduino 库。
 
@@ -22,6 +23,21 @@ OLED 与 WS2812 使用“掌控板”随附的 `MPython.h`。出现 `No such fil
 4. DFRobot 对应版本文档。
 
 发现新模块或新积木时，先查生成器和头文件，再生成学生代码。找不到完全相同的 API 时停止猜测，给出待验证项。
+
+## 串口 MP3 图形化映射
+
+完整版已经按 Mind+ V1.8.1 RC3.0 图形化生成器、本机头文件和掌控板编译结果确认：
+
+```cpp
+#include <DFRobot_SerialMp3.h>
+DFRobot_SerialMp3 serialMp3;
+
+serialMp3.begin(&Serial1, P15, P16);
+serialMp3.volume(30);   // 参数范围 0～100
+serialMp3.playList(1); // 播放第 1 首
+```
+
+模块 TXD→P15、RXD→P16。播放、暂停、下一首和音量命令只在初始化、按钮事件或状态变化时发送，不能在每轮 `loop()` 重复发送。没有声音时先检查模块中是否已有第 1 首音频、扬声器、供电和 TX/RX，不要换成其他网上示例库。
 
 本机来源：
 

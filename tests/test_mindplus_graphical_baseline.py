@@ -68,6 +68,16 @@ class MindPlusGraphicalBaselineTest(unittest.TestCase):
             (ROOT / "tests" / "fixtures" / "ultrasonic_h_o" / "ultrasonic_h_o.ino").is_file()
         )
 
+    def test_mp3_uses_verified_graphical_library_and_uart_pins(self):
+        mp3 = section("串口 MP3（IDMD-0002）")
+        self.assertIn("#include <DFRobot_SerialMp3.h>", mp3)
+        self.assertIn("serialMp3.begin(&Serial1, P15, P16)", mp3)
+        self.assertIn("serialMp3.playList(1)", mp3)
+        self.assertNotIn("DFPlayer", mp3)
+        self.assertTrue(
+            (ROOT / "tests" / "fixtures" / "mindplus_graphical_mp3" / "mindplus_graphical_mp3.ino").is_file()
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

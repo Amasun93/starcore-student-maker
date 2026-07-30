@@ -57,6 +57,18 @@ class EnclosureLayoutGuardTests(unittest.TestCase):
         for signature in generator.REQUIRED_SIGNATURES:
             self.assertIn(signature, source)
 
+    def test_lid_modules_get_four_mounting_holes(self):
+        template = (ROOT / "assets" / "starcore_student_enclosure.scad").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('module1_mount_surface = "lid"', template)
+        self.assertIn("module module_lid_mount_holes", template)
+        self.assertIn("x=[-pitch_x/2,pitch_x/2]", template)
+        self.assertIn("y=[-pitch_y/2,pitch_y/2]", template)
+        self.assertIn("module_lid_through_diameter", generator.ALLOWED_PARAMETERS)
+        for index in range(1, 5):
+            self.assertIn(f"module{index}_mount_surface", generator.ALLOWED_PARAMETERS)
+
     def test_generator_rejects_mechanical_truth_override(self):
         with tempfile.TemporaryDirectory() as temp:
             config = Path(temp) / "config.json"
